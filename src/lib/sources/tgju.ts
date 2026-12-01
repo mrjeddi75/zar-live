@@ -1,0 +1,133 @@
+import { DataSourceError } from '../errors';
+import { toNumber } from '../parse';
+import type { AssetDefinition, Quote } from '../types';
+import { TGJU_SOURCE, type TgjuSourceConfig } from '../config';
+
+/** شکل ورودی هر ردیف در پاسخ tgju (فقط فیلدهای مورد استفاده) */
+export interface TgjuEntry {
+  p?: string;
+  d?: string | number;
+  dp?: string | number;
+  ts?: string;
+  t_en?: string;
+}
+
+export interface TgjuSnapshot {
+  current?: Record<string, TgjuEntry>;
+}
+
+export type FetchLike = typeof fetch;
+
+/**
+ * زمان tgju به وقت ایران و بدون منطقه زمانی است («2026-12-01 10:58:16»).
+ * از سال ۱۴۰۱ ساعت تابستانی در ایران حذف شده، پس آفست ثابت +03:30 درست است.
+ */
+export function parseTehranTimestamp(value: string | undefined | null): string | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const [, y, m, d, hh, mm, ss] = match;
+  const date = new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}+03:30`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** دریافت عکس لحظه‌ای بازار از tgju (همه نرخ‌ها در یک پاسخ) */
+export async function fetchTgjuSnapshot(
+  fetchImpl: FetchLike = fetch,
+  signal?: AbortSignal,
+  config: TgjuSourceConfig = TGJU_SOURCE,
+): Promise<TgjuSnapshot> {
+  let response: Response;
+  try {
+    response = await fetchImpl(config.snapshotUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+      cache: 'no-store',
+    });
+  } catch (error) {
+    throw new DataSourceError('network', 'tgju: شبکه در دسترس نیست', undefined);
+  }
+
+  if (!response.ok) {
+    throw new DataSourceError('http', 'tgju: پاسخ ناموفق', response.status);
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new DataSourceError('parse', 'tgju: بدنه پاسخ JSON نبود');
+  }
+
+  const snapshot = payload as TgjuSnapshot;
+  if (!snapshot || typeof snapshot !== 'object' || typeof snapshot.current !== 'object') {
+    throw new DataSourceError('parse', 'tgju: ساختار پاسخ غیرمنتظره بود');
+  }
+  return snapshot;
+}
+
+/**
+ * تبدیل عکس لحظه‌ای tgju به فهرست نرخ‌ها.
+ * دارایی‌هایی که در پاسخ نیستند یا مقدار نامعتبر دارند حذف می‌شوند، اما اگر
+ * هیچ نرخی به دست نیاید خطا می‌دهیم تا خطا در بخش مربوطه نمایش داده شود.
+ */
+export function mapTgjuSnapshot(
+  snapshot: TgjuSnapshot,
+  assets: AssetDefinition[],
+  sourceName: string = TGJU_SOURCE.name,
+): Quote[] {
+  const current = snapshot.current ?? {};
+  const quotes: Quote[] = [];
+
+  for (const asset of assets) {
+    if (!asset.tgjuKey) continue;
+    const entry = current[asset.tgjuKey];
+    if (!entry) continue;
+
+    const price = toNumber(entry.p);
+    if (price === null) continue;
+
+    quotes.push({
+      id: asset.id,
+      labelFa: asset.labelFa,
+      unitFa: asset.unitFa,
+      category: asset.category,
+      price,
+      quoteCurrency: asset.quoteCurrency,
+      decimals: asset.decimals,
+      changePercent: toNumber(entry.dp),
+      changeAmount: toNumber(entry.d),
+      updatedAt: parseTehranTimestamp(entry.ts) ?? parseUpdatedAtFromEnglish(entry.t_en),
+      sourceName,
+    });
+  }
+
+  if (quotes.length === 0) {
+    throw new DataSourceError('empty', 'tgju: هیچ نرخی برای دارایی‌های خواسته‌شده نبود');
+  }
+  return quotes;
+}
+
+/**
+ * برخی ردیف‌ها فقط ساعت را دارند (مثل «10:58:16») و فقط تعداد نرخ‌های روزانه
+ * تاریخ دارند. برای همین اگر ts نبود، از t_en با تاریخ امروز استفاده می‌کنیم.
+ */
+export function parseUpdatedAtFromEnglish(
+  value: string | undefined | null,
+  now: Date = new Date(),
+): string | null {
+  if (!value) return null;
+  const match = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const [, hh, mm, ss] = match;
+  const iranToday = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  const iso = parseTehranTimestamp(`${iranToday} ${hh.padStart(2, '0')}:${mm}:${ss}`);
+  if (iso) return iso;
+  return null;
+}

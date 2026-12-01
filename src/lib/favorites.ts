@@ -1,0 +1,42 @@
+/** کلید ذخیره‌سازی علاقه‌مندی‌ها در مرورگر */
+export const FAVORITES_STORAGE_KEY = 'bazaar-favorites-v1';
+
+/**
+ * اعتبارسنجی مقدار خوانده‌شده از localStorage.
+ * هر داده نامعتبر (رشته خراب، آرایه ناقص، شناسه تکراری) به فهرست سالم تبدیل می‌شود
+ * تا رابط کاربری هرگز با مقدار غیرمنتظره از کار نیفتد.
+ */
+export function normalizeFavorites(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
+  return [...new Set(ids)];
+}
+
+/** خواندن فهرست از رشته JSON ذخیره‌شده */
+export function parseFavorites(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    return normalizeFavorites(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+/** تبدیل فهرست به رشته برای ذخیره */
+export function serializeFavorites(ids: string[]): string {
+  return JSON.stringify(normalizeFavorites(ids));
+}
+
+/** افزودن یا حذف یک شناسه (بدون تغییر دادن آرایه ورودی) */
+export function toggleFavorite(ids: string[], id: string): string[] {
+  const normalized = normalizeFavorites(ids);
+  return normalized.includes(id)
+    ? normalized.filter((item) => item !== id)
+    : [...normalized, id];
+}
+
+/** فیلتر کردن نرخ‌ها بر اساس فهرست علاقه‌مندی‌ها، با حفظ ترتیب اصلی */
+export function filterByFavorites<T extends { id: string }>(items: T[], favorites: string[]): T[] {
+  const set = new Set(normalizeFavorites(favorites));
+  return items.filter((item) => set.has(item.id));
+}

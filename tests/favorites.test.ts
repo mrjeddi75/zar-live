@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterByFavorites,
+  mergeFavorites,
   normalizeFavorites,
   parseFavorites,
+  parseImportedFavorites,
   serializeFavorites,
+  toFavoritesExport,
   toggleFavorite,
 } from '@/lib/favorites';
 
@@ -54,5 +57,44 @@ describe('filterByFavorites', () => {
   it('با فهرست خالی یا شناسه ناشناس چیزی برنمی‌گرداند', () => {
     expect(filterByFavorites(items, [])).toEqual([]);
     expect(filterByFavorites(items, ['zzz'])).toEqual([]);
+  });
+});
+
+describe('toFavoritesExport / parseImportedFavorites', () => {
+  const now = new Date('2026-12-01T10:00:00.000Z');
+
+  it('فایل خروجی نسخه و تاریخ دارد و رفت و برگشت را حفظ می‌کند', () => {
+    const payload = toFavoritesExport(['btc', 'usd'], now);
+    expect(payload.version).toBe(1);
+    expect(payload.exportedAt).toBe(now.toISOString());
+    expect(parseImportedFavorites(JSON.stringify(payload))).toEqual(['btc', 'usd']);
+  });
+
+  it('آرایه ساده شناسه‌ها هم پذیرفته می‌شود', () => {
+    expect(parseImportedFavorites('["sol","eth"]')).toEqual(['sol', 'eth']);
+  });
+
+  it('شناسه‌های ناشناس با فهرست دارایی‌های مجاز حذف می‌شوند', () => {
+    const raw = JSON.stringify({ ids: ['btc', 'چیز-نامعتبر', 'eth'] });
+    expect(parseImportedFavorites(raw, ['btc', 'eth', 'usd'])).toEqual(['btc', 'eth']);
+  });
+
+  it('فایل خراب را آرایه خالی می‌دهد', () => {
+    expect(parseImportedFavorites('{')).toEqual([]);
+    expect(parseImportedFavorites('{"version":1}')).toEqual([]);
+  });
+});
+
+describe('mergeFavorites', () => {
+  it('بدون تکرار ادغام می‌کند', () => {
+    expect(mergeFavorites(['btc', 'eth'], ['eth', 'usd'])).toEqual(['btc', 'eth', 'usd']);
+  });
+
+  it('آرایه‌های ورودی را تغییر نمی‌دهد', () => {
+    const a = ['btc'];
+    const b = ['eth'];
+    mergeFavorites(a, b);
+    expect(a).toEqual(['btc']);
+    expect(b).toEqual(['eth']);
   });
 });

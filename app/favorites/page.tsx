@@ -1,23 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { CategorySection } from '@/components/CategorySection';
 import { ErrorBox } from '@/components/ErrorBox';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useMarketData } from '@/hooks/useMarketData';
-import { filterByFavorites } from '@/lib/favorites';
+import { ASSETS } from '@/lib/config';
+import {
+  filterByFavorites,
+  mergeFavorites,
+  parseImportedFavorites,
+  toFavoritesExport,
+} from '@/lib/favorites';
 import { formatRelativeTime } from '@/lib/format';
 
 /**
  * صفحه علاقه‌مندی‌ها: همان کارت‌های صفحه اصلی، فقط برای دارایی‌هایی که
- * کاربر با ستاره انتخاب کرده است. فهرست در localStorage مرورگر ذخیره می‌شود.
+ * کاربر با ستاره انتخاب کرده است. فهرست در localStorage مرورگر ذخیره می‌شود
+ * و می‌توان آن را در فایل JSON خروجی/ورودی کرد.
  */
 export default function FavoritesPage() {
   const { results, status, lastUpdated, refresh, globalError } = useMarketData();
-  const { favorites, ready, isFavorite, toggle, clear } = useFavorites();
+  const { favorites, ready, isFavorite, toggle, setAll, clear } = useFavorites();
   const [now, setNow] = useState<number>(() => Date.now());
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
@@ -30,6 +39,39 @@ export default function FavoritesPage() {
     .filter((result) => result.quotes.length > 0);
 
   const hasFavorites = favorites.length > 0;
+
+  const exportFavorites = () => {
+    const payload = toFavoritesExport(favorites);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bazaar-favorites-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setNotice('فایل علاقه‌مندی‌ها دانلود شد.');
+  };
+
+  const importFavorites = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const text = await file.text();
+    const imported = parseImportedFavorites(
+      text,
+      ASSETS.map((asset) => asset.id),
+    );
+
+    if (imported.length === 0) {
+      setNotice('این فایل معتبر نبود یا دارایی شناخته‌شده‌ای نداشت.');
+      return;
+    }
+    setAll(mergeFavorites(favorites, imported));
+    setNotice(`${imported.length.toLocaleString('fa-IR')} دارایی از فایل اضافه شد.`);
+  };
 
   return (
     <main className="page page--favorites">
@@ -59,11 +101,6 @@ export default function FavoritesPage() {
 
         <div className="topbar__actions">
           <ThemeToggle />
-          {hasFavorites ? (
-            <button type="button" className="btn btn--ghost btn--sm" onClick={clear}>
-              پاک کردن
-            </button>
-          ) : null}
           <button type="button" className="btn btn--primary" onClick={refresh} disabled={refreshing}>
             {refreshing ? 'بروزرسانی…' : 'بروزرسانی'}
           </button>
@@ -71,8 +108,41 @@ export default function FavoritesPage() {
       </header>
 
       <p className="statusline" aria-live="polite">
-        {lastUpdated ? `آخرین بروزرسانی: ${formatRelativeTime(lastUpdated, now)}` : 'در حال دریافت داده…'}
+        {lastUpdated
+          ? `آخرین بروزرسانی: ${formatRelativeTime(lastUpdated, now)}`
+          : 'در حال دریافت داده…'}
       </p>
+
+      {hasFavorites ? (
+        <div className="favorites-tools">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={exportFavorites}>
+            خروجی فایل
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            بارگذاری فایل
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="visually-hidden"
+            onChange={importFavorites}
+            aria-label="بارگذاری فایل علاقه‌مندی‌ها"
+          />
+          <button type="button" className="btn btn--ghost btn--sm" onClick={clear}>
+            پاک کردن همه
+          </button>
+          {notice ? (
+            <span className="favorites-tools__note" role="status">
+              {notice}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {globalError ? (
         <ErrorBox title="مشکل در دریافت داده" message={globalError} onRetry={refresh} busy={refreshing} />

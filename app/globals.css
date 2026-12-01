@@ -370,6 +370,120 @@ a {
   box-shadow: 0 6px 16px rgba(91, 140, 255, 0.24);
 }
 
+
+/* ---------- جستجو و مرتب‌سازی ---------- */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.controls__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 0 12px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.controls__search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.controls__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.controls__input::placeholder {
+  color: var(--muted);
+}
+
+.controls__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.controls__clear {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--flat-bg);
+  color: var(--muted-strong);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.controls__sorts {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.sort-chip {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted-strong);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.sort-chip:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.sort-chip--active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.controls__count {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+/* متن نامرئی برای صفحه‌خوان‌ها */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------- بخش‌ها ---------- */
 .categories {
   display: flex;
@@ -478,6 +592,18 @@ a {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--muted);
+}
+
+/* حباب سکه: معیار مشتق‌شده، عمداً کم‌رنگ تا با تغییر قیمت اشتباه نشود */
+.asset-card__bubble {
+  margin: 1px 0 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.asset-card__time--stale {
+  color: var(--star);
 }
 
 .asset-card__foot {
@@ -619,6 +745,21 @@ a {
   }
 }
 
+
+/* ---------- ابزار علاقه‌مندی‌ها ---------- */
+.favorites-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.favorites-tools__note {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
 /* ---------- حالت خالی ---------- */
 .empty-state {
   margin: 32px auto;
@@ -714,10 +855,6 @@ a {
     font-size: 0.8rem;
   }
 
-  .btn--sm {
-    display: none;
-  }
-
   .statusline {
     margin: 6px 2px 0;
     font-size: 0.68rem;
@@ -754,6 +891,37 @@ a {
 
   .category {
     scroll-margin-top: 92px;
+  }
+
+  .controls {
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .controls__search {
+    flex: 1 1 100%;
+    height: 38px;
+  }
+
+  .controls__sorts {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .controls__sorts::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sort-chip {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+
+  .favorites-tools .btn {
+    padding: 6px 10px;
+    font-size: 0.74rem;
   }
 
   .category__title {

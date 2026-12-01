@@ -40,3 +40,42 @@ export function filterByFavorites<T extends { id: string }>(items: T[], favorite
   const set = new Set(normalizeFavorites(favorites));
   return items.filter((item) => set.has(item.id));
 }
+
+/** قالب فایل خروجی/ورودی علاقه‌مندی‌ها */
+export interface FavoritesExport {
+  version: 1;
+  exportedAt: string;
+  ids: string[];
+}
+
+export function toFavoritesExport(ids: string[], now: Date = new Date()): FavoritesExport {
+  return { version: 1, exportedAt: now.toISOString(), ids: normalizeFavorites(ids) };
+}
+
+/**
+ * خواندن فایل ورودی؛ هم قالب همین پروژه و هم آرایه ساده شناسه‌ها پذیرفته می‌شود.
+ * اگر فهرست دارایی‌های شناخته‌شده داده شود، شناسه‌های ناشناس حذف می‌شوند.
+ */
+export function parseImportedFavorites(raw: string, knownIds?: string[]): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+
+  const candidate =
+    Array.isArray(parsed) ? parsed : typeof parsed === 'object' && parsed !== null
+      ? (parsed as { ids?: unknown }).ids
+      : null;
+
+  const ids = normalizeFavorites(candidate);
+  if (!knownIds) return ids;
+  const known = new Set(knownIds);
+  return ids.filter((id) => known.has(id));
+}
+
+/** ادغام دو فهرست بدون تکرار */
+export function mergeFavorites(first: string[], second: string[]): string[] {
+  return normalizeFavorites([...first, ...second]);
+}

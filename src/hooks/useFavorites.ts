@@ -16,6 +16,8 @@ export interface FavoritesState {
   ready: boolean;
   isFavorite: (id: string) => boolean;
   toggle: (id: string) => void;
+  /** جایگزینی کامل فهرست (برای بارگذاری فایل پشتیبان) */
+  setAll: (ids: string[]) => void;
   clear: () => void;
 }
 
@@ -68,9 +70,11 @@ export function useFavorites(): FavoritesState {
     [],
   );
 
+  const setAll = useCallback((ids: string[]) => persist(normalizeFavorites(ids)), [persist]);
+
   const clear = useCallback(() => persist(normalizeFavorites([])), [persist]);
 
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);
 
-  return { favorites, ready, isFavorite, toggle, clear };
+  return { favorites, ready, isFavorite, toggle, setAll, clear };
 }

@@ -1,3 +1,4 @@
+import { freshnessOf } from '@/lib/derived';
 import { changeTone, formatPercent, formatPrice, formatRelativeTime, formatTime } from '@/lib/format';
 import type { Quote } from '@/lib/types';
 import { FavoriteButton } from './FavoriteButton';
@@ -14,6 +15,9 @@ interface AssetCardProps {
 export function AssetCard({ quote, now, favorite = false, onToggleFavorite }: AssetCardProps) {
   const tone = changeTone(quote.changePercent);
   const hasPrice = Number.isFinite(quote.price);
+  const freshness = freshnessOf(quote.updatedAt, now);
+  const relative = quote.updatedAt ? formatRelativeTime(quote.updatedAt, now) : null;
+  const hasBubble = typeof quote.bubblePercent === 'number' && Number.isFinite(quote.bubblePercent);
 
   return (
     <article className="asset-card" aria-label={quote.labelFa}>
@@ -41,6 +45,14 @@ export function AssetCard({ quote, now, favorite = false, onToggleFavorite }: As
               </bdi>
             </p>
             <p className="asset-card__unit">{quote.unitFa}</p>
+            {hasBubble ? (
+              <p
+                className="asset-card__bubble"
+                title="درصد اختلاف قیمت بازار با ارزش ذاتی طلای سکه (تقریبی، بر پایه انس و دلار آزاد)"
+              >
+                حباب {formatPercent(quote.bubblePercent)}
+              </p>
+            ) : null}
           </>
         ) : (
           <p className="asset-card__price asset-card__price--empty">در حال دریافت…</p>
@@ -61,12 +73,22 @@ export function AssetCard({ quote, now, favorite = false, onToggleFavorite }: As
 
       <footer className="asset-card__foot">
         <span
-          className="asset-card__time"
-          title={quote.updatedAt ? `ساعت ${formatTime(quote.updatedAt)} به وقت تهران` : undefined}
+          className={`asset-card__time${freshness === 'stale' ? ' asset-card__time--stale' : ''}`}
+          title={
+            quote.updatedAt
+              ? `ساعت ${formatTime(quote.updatedAt)} به وقت تهران${
+                  freshness === 'daily' ? ' — نرخ روزانه (بازار بسته)' : ''
+                }`
+              : undefined
+          }
         >
-          {quote.updatedAt
-            ? `بروزرسانی: ${formatRelativeTime(quote.updatedAt, now)}`
-            : 'بدون زمان بروزرسانی'}
+          {freshness === 'daily'
+            ? `نرخ روزانه · ${relative}`
+            : quote.updatedAt
+              ? freshness === 'stale'
+                ? `داده کهنه · ${relative}`
+                : `بروزرسانی: ${relative}`
+              : 'بدون زمان بروزرسانی'}
         </span>
         {quote.sourceName ? (
           <span className="asset-card__source">منبع: {quote.sourceName}</span>

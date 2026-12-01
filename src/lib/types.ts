@@ -45,6 +45,8 @@ export interface Quote {
   changeAmount: number | null;
   /** زمان آخرین به‌روزرسانی به شکل ISO؛ اگر منبع زمانی نداشته باشد null است */
   updatedAt: string | null;
+  /** حباب سکه (درصد اختلاف با ارزش ذاتی)؛ فقط برای سکه‌ها محاسبه می‌شود */
+  bubblePercent?: number | null;
   /** نام منبعی که این نرخ از آن آمده است */
   sourceName: string;
 }

@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CategoryNav } from '@/components/CategoryNav';
 import { CategorySection } from '@/components/CategorySection';
+import { DashboardControls } from '@/components/DashboardControls';
 import { ErrorBox } from '@/components/ErrorBox';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useMarketData } from '@/hooks/useMarketData';
 import { REFRESH_INTERVAL_MS } from '@/lib/config';
 import { formatRelativeTime, formatTime } from '@/lib/format';
+import { filterQuotes, sortQuotes, type SortMode } from '@/lib/search';
 
 /** فاصله بروزرسانی به زبان ساده برای متن راهنما */
 function humanizeInterval(ms: number): string {
@@ -23,6 +25,8 @@ export default function HomePage() {
   const { results, status, lastUpdated, refresh, globalError } = useMarketData();
   const { favorites, isFavorite, toggle } = useFavorites();
   const [now, setNow] = useState<number>(() => Date.now());
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<SortMode>('default');
 
   // ساعت کوچک برای «چند دقیقه پیش»؛ هر ۳۰ ثانیه تازه می‌شود
   useEffect(() => {
@@ -31,6 +35,21 @@ export default function HomePage() {
   }, []);
 
   const refreshing = status === 'loading' || status === 'refreshing';
+
+  // جستجو و مرتب‌سازی روی همان داده‌های بارگذاری‌شده انجام می‌شود؛ درخواست تازه‌ای ندارد
+  const visible = useMemo(
+    () =>
+      results
+        .map((result) => ({
+          ...result,
+          quotes: sortQuotes(filterQuotes(result.quotes, query), sort),
+        }))
+        .filter((result) => result.quotes.length > 0),
+    [results, query, sort],
+  );
+
+  const totalQuotes = results.reduce((sum, result) => sum + result.quotes.length, 0);
+  const shownQuotes = visible.reduce((sum, result) => sum + result.quotes.length, 0);
 
   return (
     <main className="page">
@@ -46,7 +65,14 @@ export default function HomePage() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <path d="M14.6 6.5H20v5.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M14.6 6.5H20v5.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </span>
           <div className="topbar__titles">
@@ -66,7 +92,9 @@ export default function HomePage() {
                 strokeLinejoin="round"
               />
             </svg>
-            {favorites.length > 0 ? <span className="icon-btn__count">{favorites.length.toLocaleString('fa-IR')}</span> : null}
+            {favorites.length > 0 ? (
+              <span className="icon-btn__count">{favorites.length.toLocaleString('fa-IR')}</span>
+            ) : null}
           </Link>
 
           <ThemeToggle />
@@ -95,6 +123,15 @@ export default function HomePage() {
 
       <CategoryNav />
 
+      <DashboardControls
+        query={query}
+        onQueryChange={setQuery}
+        sort={sort}
+        onSortChange={setSort}
+        shown={shownQuotes}
+        total={totalQuotes}
+      />
+
       {globalError ? (
         <ErrorBox
           title="مشکل در دریافت داده"
@@ -104,28 +141,38 @@ export default function HomePage() {
         />
       ) : null}
 
-      <div className="categories">
-        {results.map((result) => (
-          <CategorySection
-            key={result.category}
-            result={result}
-            loading={status === 'loading'}
-            refreshing={refreshing}
-            onRetry={refresh}
-            now={now}
-            isFavorite={isFavorite}
-            onToggleFavorite={toggle}
-          />
-        ))}
-      </div>
+      {visible.length === 0 && !globalError && status !== 'loading' ? (
+        <div className="empty-state empty-state--card">
+          <h2>چیزی با این جستجو پیدا نشد</h2>
+          <p>نام دارایی را کوتاه‌تر بنویسید یا عبارت جستجو را پاک کنید.</p>
+          <button type="button" className="btn btn--primary" onClick={() => setQuery('')}>
+            پاک کردن جستجو
+          </button>
+        </div>
+      ) : (
+        <div className="categories">
+          {visible.map((result) => (
+            <CategorySection
+              key={result.category}
+              result={result}
+              loading={status === 'loading'}
+              refreshing={refreshing}
+              onRetry={refresh}
+              now={now}
+              isFavorite={isFavorite}
+              onToggleFavorite={toggle}
+            />
+          ))}
+        </div>
+      )}
 
       <footer className="footer">
         <p>
           داده‌ها از APIهای عمومی و رایگان خوانده می‌شوند (بازار ایران از TGJU و رمزارزها از
-          CoinGecko). ستاره هر کارت را بزنید تا در صفحه
+          CoinGecko). «حباب سکه» تخمین اختلاف قیمت بازار با ارزش ذاتی طلاست، نه توصیه معاملاتی.
+          ستاره هر کارت را بزنید تا در صفحه
           <Link href="/favorites/"> علاقه‌مندی‌ها </Link>
-          ذخیره شود؛ این فهرست فقط در همین مرورگر نگه‌داری می‌شود. این صفحه صرفاً نمایشی است و
-          توصیه سرمایه‌گذاری نیست.
+          ذخیره شود؛ این فهرست فقط در همین مرورگر نگه‌داری می‌شود.
         </p>
       </footer>
     </main>

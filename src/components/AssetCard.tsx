@@ -84,11 +84,11 @@ export function AssetCard({ quote, now, favorite = false, onToggleFavorite }: As
         >
           {freshness === 'daily'
             ? `نرخ روزانه · ${relative}`
-            : quote.updatedAt
+            : quote.updatedAt && freshness !== 'unknown'
               ? freshness === 'stale'
                 ? `داده کهنه · ${relative}`
                 : `بروزرسانی: ${relative}`
-              : 'بدون زمان بروزرسانی'}
+              : 'زمان بروزرسانی نامعلوم'}
         </span>
         {quote.sourceName ? (
           <span className="asset-card__source">منبع: {quote.sourceName}</span>

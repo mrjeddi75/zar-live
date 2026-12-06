@@ -115,7 +115,11 @@ export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOut
       .filter((outcome): outcome is ProviderOutcome => Boolean(outcome?.error));
 
     if (quotes.length > 0) {
-      return { category, quotes, error: null, sourceName: quotes[0].sourceName };
+      const expected = assets.filter((asset) => asset.category === category).length;
+      const warnings = [];
+      if (failures.length) warnings.push(`برخی منابع در دسترس نیستند: ${failures.map((failure) => failure.name).join('، ')}.`);
+      if (quotes.length < expected) warnings.push(`${quotes.length} از ${expected} نرخ دریافت شد.`);
+      return { category, quotes, error: null, sourceName: quotes[0].sourceName, warning: warnings.join(' ') || undefined };
     }
     const error = failures[0]?.error ?? 'برای این بخش نرخی از منبع برنگشت.';
     return {

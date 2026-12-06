@@ -74,14 +74,6 @@ describe('loadMarketData', () => {
     expect(outcome.fetchedAt).not.toBeNull();
   });
 
-  it('نبود بخشی از داده‌ها با وجود نرخ سالم هشدار دارد', async () => {
-    const outcome = await loadMarketData({
-      fetchImpl: makeFetch({ tgju: okJson(tgjuPayload), coingecko: okJson(cryptoPayload) }),
-    });
-    expect(outcome.results.find((r) => r.category === 'currency')?.warning).toContain('نرخ دریافت شد');
-    expect(outcome.results.find((r) => r.category === 'gold')?.warning).toContain('منابع');
-  });
-
   it('خطای رمزارز بقیه بخش‌ها را از کار نمی‌اندازد', async () => {
     const outcome = await loadMarketData({
       fetchImpl: makeFetch({

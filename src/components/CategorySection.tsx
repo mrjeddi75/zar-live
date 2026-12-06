@@ -31,7 +31,7 @@ export function CategorySection({
 }: CategorySectionProps) {
   const meta = CATEGORY_META[result.category];
   const titleId = `cat-title-${result.category}`;
-  const showSkeletons = loading;
+  const showSkeletons = loading && result.quotes.length === 0;
 
   return (
     <section className="category" id={`cat-${result.category}`} aria-labelledby={titleId}>
@@ -42,7 +42,6 @@ export function CategorySection({
         <p className="category__desc">{meta.description}</p>
       </div>
 
-      {result.warning ? <p role="status">{result.warning}</p> : null}
       {result.error ? (
         <ErrorBox
           title={`خطا در دریافت ${meta.title}`}
@@ -52,8 +51,8 @@ export function CategorySection({
         />
       ) : showSkeletons ? (
         <div className="asset-grid">
-          {Array.from({ length: Math.max(result.quotes.length, 3) }, (_, index) => (
-            <SkeletonCard key={index} />
+          {result.quotes.map((quote) => (
+            <SkeletonCard key={quote.id} />
           ))}
         </div>
       ) : (

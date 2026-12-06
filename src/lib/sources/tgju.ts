@@ -98,7 +98,7 @@ export function mapTgjuSnapshot(
       decimals: asset.decimals,
       changePercent: toNumber(entry.dp),
       changeAmount: toNumber(entry.d),
-      updatedAt: parseTehranTimestamp(entry.ts),
+      updatedAt: parseTehranTimestamp(entry.ts) ?? parseUpdatedAtFromEnglish(entry.t_en),
       sourceName,
     });
   }

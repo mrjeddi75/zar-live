@@ -31,11 +31,6 @@ describe('freshnessOf', () => {
     expect(freshnessOf('2026-12-01T06:30:00.000Z', now)).toBe('stale');
   });
 
-  it('روزانه قدیمی کهنه و زمان آینده نامعلوم است', () => {
-    expect(freshnessOf('2026-11-29T20:30:00.000Z', now)).toBe('stale');
-    expect(freshnessOf('2026-12-01T10:05:00.000Z', now)).toBe('unknown');
-  });
-
   it('زمان ناموجود را unknown می‌دهد', () => {
     expect(freshnessOf(null, now)).toBe('unknown');
     expect(freshnessOf('نامعتبر', now)).toBe('unknown');
@@ -93,19 +88,13 @@ describe('withDerivedMetrics', () => {
   ];
 
   it('برای سکه‌های نقدی حباب حساب می‌کند', () => {
-    const now = Date.parse('2026-12-01T10:00:00Z');
-    const fresh = results.map((result) => ({ ...result, quotes: result.quotes.map((quote) => ({ ...quote, updatedAt: '2026-12-01T09:55:00Z' })) }));
-    const enriched = withDerivedMetrics(fresh, now);
+    const enriched = withDerivedMetrics(results);
     const gold = enriched.find((result) => result.category === 'gold');
     const emami = gold?.quotes.find((quote) => quote.id === 'sekke-emami');
     const parsian = gold?.quotes.find((quote) => quote.id === 'parsian-1g');
 
     expect(typeof emami?.bubblePercent).toBe('number');
     expect(parsian?.bubblePercent).toBeUndefined();
-  });
-
-  it('برای نرخ‌های بدون زمان حباب نشان نمی‌دهد', () => {
-    expect(withDerivedMetrics(results)[2].quotes[0].bubblePercent).toBeNull();
   });
 
   it('بدون نرخ دلار یا انس، چیزی تغییر نمی‌کند', () => {

@@ -21,9 +21,10 @@ export function freshnessOf(updatedAt: string | null, now: number = Date.now()):
     timeZone: 'Asia/Tehran',
   }).format(new Date(time));
 
-  if (tehranClock === '00:00:00') return 'daily';
-
   const ageMinutes = (now - time) / 60_000;
+  if (ageMinutes < 0) return 'unknown';
+  if (tehranClock === '00:00:00') return ageMinutes <= 1440 ? 'daily' : 'stale';
+
   return ageMinutes > 90 ? 'stale' : 'live';
 }
 
@@ -66,7 +67,7 @@ export function bubblePercent(marketToman: number, intrinsicToman: number): numb
  * افزودن معیارهای مشتق‌شده به نتایج: حباب سکه‌ها با استفاده از
  * نرخ دلار تومانی و انس جهانی موجود در همان پاسخ.
  */
-export function withDerivedMetrics(results: CategoryResult[]): CategoryResult[] {
+export function withDerivedMetrics(results: CategoryResult[], now: number = Date.now()): CategoryResult[] {
   const all = results.flatMap((result) => result.quotes);
   const usd = all.find((quote) => quote.id === 'usd');
   const ounce = all.find((quote) => quote.id === 'gold-ounce');
@@ -77,6 +78,11 @@ export function withDerivedMetrics(results: CategoryResult[]): CategoryResult[] 
     quotes: result.quotes.map((quote) => {
       const spec = COIN_SPECS[quote.id];
       if (!spec) return quote;
+      if ([usd, ounce, quote].some((item) => freshnessOf(item.updatedAt, now) !== 'live')) {
+        return { ...quote, bubblePercent: null };
+      }
+      const times = [usd, ounce, quote].map((item) => new Date(item.updatedAt!).getTime());
+      if (Math.max(...times) - Math.min(...times) > 90 * 60_000) return { ...quote, bubblePercent: null };
       const intrinsic = coinIntrinsicToman(spec.grams, spec.purity, ounce.price, usd.price);
       const bubble = intrinsic === null ? null : bubblePercent(quote.price, intrinsic);
       return { ...quote, bubblePercent: bubble };

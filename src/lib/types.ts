@@ -53,6 +53,7 @@ export interface Quote {
 
 /** نتیجه بارگذاری یک دسته؛ خطا فقط همان دسته را از کار می‌اندازد */
 export interface CategoryResult {
+  warning?: string;
   category: Category;
   quotes: Quote[];
   error: string | null;

@@ -53,9 +53,9 @@ export const COINGECKO_SOURCE: CoinGeckoSourceConfig = {
 };
 
 /** فاصله بروزرسانی خودکار؛ پیش‌فرض ۶۰ ثانیه */
-export const REFRESH_INTERVAL_MS = Number(
-  process.env.NEXT_PUBLIC_REFRESH_INTERVAL_MS ?? 60_000,
-);
+const configuredInterval = Number(process.env.NEXT_PUBLIC_REFRESH_INTERVAL_MS ?? 60_000);
+export const REFRESH_INTERVAL_MS = Number.isFinite(configuredInterval) && configuredInterval >= 30_000 && configuredInterval <= 3_600_000
+  ? configuredInterval : 60_000;
 
 /** سقف زمان انتظار برای هر درخواست */
 export const REQUEST_TIMEOUT_MS = 12_000;

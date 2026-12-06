@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { REFRESH_INTERVAL_MS, REQUEST_TIMEOUT_MS } from '@/lib/config';
-import { withDerivedMetrics } from '@/lib/derived';
 import { loadMarketData, pendingResults } from '@/lib/market-data';
 import { toDataSourceError, userMessageFor } from '@/lib/errors';
 import type { CategoryResult } from '@/lib/types';
@@ -48,9 +47,9 @@ export function useMarketData(intervalMs: number = REFRESH_INTERVAL_MS): MarketD
 
     try {
       const outcome = await loadMarketData({ signal: controller.signal });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || abortRef.current !== controller) return;
 
-      setResults(withDerivedMetrics(outcome.results));
+      setResults(outcome.results);
       if (outcome.fetchedAt) setLastUpdated(outcome.fetchedAt);
 
       const allFailed = outcome.results.every((result) => result.error !== null);
@@ -60,7 +59,7 @@ export function useMarketData(intervalMs: number = REFRESH_INTERVAL_MS): MarketD
       setStatus('ready');
       hasLoadedRef.current = true;
     } catch (error) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || abortRef.current !== controller) return;
       setGlobalError(userMessageFor(toDataSourceError(error)));
       setStatus(hasLoadedRef.current ? 'ready' : 'error');
       if (!hasLoadedRef.current) {

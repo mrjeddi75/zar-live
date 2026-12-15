@@ -53,8 +53,27 @@ export const COINGECKO_SOURCE: CoinGeckoSourceConfig = {
 };
 
 /** فاصله بروزرسانی خودکار؛ پیش‌فرض ۶۰ ثانیه */
-export const REFRESH_INTERVAL_MS = Number(
-  process.env.NEXT_PUBLIC_REFRESH_INTERVAL_MS ?? 60_000,
+export const DEFAULT_REFRESH_INTERVAL_MS = 60_000;
+
+/** کمترین بازه مجاز؛ مقدار کمتر از این فقط سهمیه API را بی‌دلیل مصرف می‌کند */
+export const MIN_REFRESH_INTERVAL_MS = 15_000;
+
+/**
+ * بازه بروزرسانی را از متغیر محیطی می‌خواند.
+ * مقدار خالی، منفی یا غیرعددی به پیش‌فرض برمی‌گردد تا setInterval هرگز با
+ * NaN یا صفر اجرا نشود (که باعث بروزرسانی پشت‌سرهم یا توقف کامل می‌شد).
+ */
+export function parseRefreshInterval(
+  raw: string | number | undefined,
+  fallback: number = DEFAULT_REFRESH_INTERVAL_MS,
+): number {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < MIN_REFRESH_INTERVAL_MS) return fallback;
+  return Math.round(parsed);
+}
+
+export const REFRESH_INTERVAL_MS = parseRefreshInterval(
+  process.env.NEXT_PUBLIC_REFRESH_INTERVAL_MS,
 );
 
 /** سقف زمان انتظار برای هر درخواست */
@@ -154,7 +173,8 @@ export const ASSETS: AssetDefinition[] = [
   {
     id: 'jpy',
     labelFa: 'ین ژاپن',
-    unitFa: 'تومان',
+    // TGJU نرخ ین را برای هر ۱۰۰ ین منتشر می‌کند، نه هر ۱ ین
+    unitFa: 'تومان (هر ۱۰۰ ین)',
     category: 'currency',
     quoteCurrency: 'IRT',
     provider: 'tgju',
@@ -518,4 +538,12 @@ export const ASSETS: AssetDefinition[] = [
 /** فهرست دارایی‌های هر منبع، برای فراخوانی یک‌باره هر API */
 export function assetsOfProvider(provider: ProviderId): AssetDefinition[] {
   return ASSETS.filter((asset) => asset.provider === provider);
+}
+
+/** دارایی‌های یک بخش؛ برای شمارش کارت‌های اسکلت و ساخت فیلترها */
+export function assetsInCategory(
+  category: Category,
+  assets: AssetDefinition[] = ASSETS,
+): AssetDefinition[] {
+  return assets.filter((asset) => asset.category === category);
 }

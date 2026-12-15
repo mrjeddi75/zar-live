@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ASSETS, TGJU_SOURCE } from '@/lib/config';
-import { loadMarketData, pendingResults, providersForCategory } from '@/lib/market-data';
+import { TGJU_SOURCE } from '@/lib/config';
+import { initialResults, loadMarketData, providersForCategory } from '@/lib/market-data';
 
 const tgjuPayload = {
   current: {
@@ -57,6 +57,16 @@ describe('loadMarketData', () => {
     expect(outcome.fetchedAt).not.toBeNull();
   });
 
+  it('نرخ دلار را به تومان نمایش می‌دهد', async () => {
+    const outcome = await loadMarketData({
+      fetchImpl: makeFetch({ tgju: okJson(tgjuPayload), coingecko: okJson(cryptoPayload) }),
+    });
+    const usd = outcome.results
+      .find((result) => result.category === 'currency')
+      ?.quotes.find((quote) => quote.id === 'usd');
+    expect(usd?.price).toBe(295_000);
+  });
+
   it('خطای منبع ایرانی فقط سه بخش خودش را خطادار می‌کند و رمزارز سالم می‌ماند', async () => {
     const outcome = await loadMarketData({
       fetchImpl: makeFetch({
@@ -102,16 +112,6 @@ describe('loadMarketData', () => {
       expect(result.quotes).toHaveLength(0);
     }
   });
-});
-
-describe('pendingResults', () => {
-  it('همه دارایی‌ها را با قیمت ناموجود و بدون خطا می‌سازد', () => {
-    const results = pendingResults();
-    const total = results.reduce((sum, result) => sum + result.quotes.length, 0);
-    expect(total).toBe(ASSETS.length);
-    expect(results.every((result) => result.error === null)).toBe(true);
-    expect(results.every((result) => result.quotes.every((q) => Number.isNaN(q.price)))).toBe(true);
-  });
 
   it('نام منبع پیکربندی‌شده را در نتایج بخش‌هایش برمی‌گرداند', async () => {
     const outcome = await loadMarketData({
@@ -119,5 +119,19 @@ describe('pendingResults', () => {
     });
     const currency = outcome.results.find((r) => r.category === 'currency');
     expect(currency?.sourceName).toBe(TGJU_SOURCE.name);
+  });
+});
+
+describe('initialResults', () => {
+  it('هر چهار بخش را خالی و بدون خطا برای شروع می‌سازد', () => {
+    const results = initialResults();
+    expect(results.map((result) => result.category)).toEqual([
+      'currency',
+      'gold',
+      'commodity',
+      'crypto',
+    ]);
+    expect(results.every((result) => result.quotes.length === 0)).toBe(true);
+    expect(results.every((result) => result.error === null)).toBe(true);
   });
 });

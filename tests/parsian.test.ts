@@ -48,7 +48,8 @@ describe('mapParsianTable', () => {
     const quotes = mapParsianTable(table, parsianAssets, 'TGJU', now);
     expect(quotes).toHaveLength(1);
     expect(quotes[0].id).toBe('parsian-1g');
-    expect(quotes[0].price).toBe(272_800_000);
+    // قیمت جدول ریالی است: ۲۷۲٬۸۰۰٬۰۰۰ ریال = ۲۷٬۲۸۰٬۰۰۰ تومان
+    expect(quotes[0].price).toBe(27_280_000);
     expect(quotes[0].updatedAt).toBe('2026-11-28T20:30:00.000Z');
     expect(quotes[0].changePercent).toBeNull();
   });

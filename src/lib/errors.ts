@@ -14,10 +14,18 @@ export class DataSourceError extends Error {
   }
 }
 
+/** آیا خطا از لغو درخواست آمده است؟ (نه از قطعی شبکه) */
+export function isAbortError(error: unknown): boolean {
+  if (typeof DOMException !== 'undefined' && error instanceof DOMException) {
+    return error.name === 'AbortError';
+  }
+  return error instanceof Error && error.name === 'AbortError';
+}
+
 /** تبدیل هر خطای ناخواسته به DataSourceError */
 export function toDataSourceError(error: unknown): DataSourceError {
   if (error instanceof DataSourceError) return error;
-  if (error instanceof DOMException && error.name === 'AbortError') {
+  if (isAbortError(error)) {
     return new DataSourceError('network', 'درخواست لغو شد');
   }
   const message = error instanceof Error ? error.message : String(error);
@@ -39,4 +47,15 @@ export function userMessageFor(error: unknown): string {
     default:
       return 'خطای نامشخص در دریافت داده رخ داد.';
   }
+}
+
+/**
+ * متن فنی خطا (انگلیسی، کد وضعیت، پیام اصلی) در کنسول نگه داشته می‌شود.
+ * پیام کاربر کوتاه و فارسی می‌ماند، اما برای عیب‌یابی هیچ جزئیاتی دور ریخته نمی‌شود.
+ */
+export function logSourceError(context: string, error: unknown): void {
+  // فقط در حالت توسعه؛ خروجی تست و نسخه نهایی تمیز می‌ماند
+  if (process.env.NODE_ENV !== 'development') return;
+  if (isAbortError(error)) return;
+  console.warn(`[bazaar] ${context}`, error);
 }

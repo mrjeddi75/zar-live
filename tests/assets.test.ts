@@ -23,6 +23,11 @@ describe('فهرست دارایی‌ها', () => {
     ]);
   });
 
+  it('ین ژاپن به ازای هر ۱۰۰ ین نمایش داده می‌شود', () => {
+    const jpy = ASSETS.find((asset) => asset.id === 'jpy');
+    expect(jpy?.unitFa).toContain('۱۰۰');
+  });
+
   it('طلای ۲۴ عیار و سکه ۱ گرمی پارسیان را دارد', () => {
     const ids = byCategory('gold').map((asset) => asset.id);
     expect(ids).toContain('gold-24');

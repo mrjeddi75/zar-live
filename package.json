@@ -9,6 +9,7 @@
     "preview": "serve out -l 3100",
     "test": "vitest run",
     "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
     "package": "npm run build && cd out && zip -qr ../site-build.zip . && cd .. && echo 'site-build.zip ساخته شد'"
   },
   "dependencies": {

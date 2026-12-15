@@ -16,7 +16,8 @@
 ```bash
 npm install
 npm run dev       # http://localhost:3000
-npm test          # ۸۹ تست
+npm run typecheck # بررسی نوع‌ها با TypeScript
+npm test          # ۹۸ تست
 npm run build     # خروجی ایستا در out/
 npm run preview   # نمایش خروجی build
 ```
@@ -28,6 +29,9 @@ npm run preview   # نمایش خروجی build
 | ارز، طلا و سکه، کالاهای جهانی | TGJU (API عمومی) | لازم نیست |
 | سکه ۱ گرمی پارسیان | جدول سکه‌های پارسیان TGJU | لازم نیست |
 | رمزارزها | CoinGecko | اختیاری (`NEXT_PUBLIC_COINGECKO_DEMO_KEY`) |
+
+همه نرخ‌های ایرانی از TGJU به **ریال** می‌آیند و پیش از نمایش به **تومان** تبدیل می‌شوند
+(`src/lib/quote.ts`). نرخ ین ژاپن در TGJU برای هر ۱۰۰ ین است و با همین واحد نمایش داده می‌شود.
 
 برای تغییر منبع یا افزودن دارایی: `src/lib/config.ts` و فایل `.env.local` (نمونه: `.env.example`).
 

@@ -1,6 +1,7 @@
 import { TGJU_PARSIAN_SOURCE, type TgjuParsianSourceConfig } from '../config';
-import { DataSourceError } from '../errors';
+import { DataSourceError, isAbortError } from '../errors';
 import { normalizeDigits, toNumber } from '../parse';
+import { buildQuote } from '../quote';
 import type { AssetDefinition, Quote } from '../types';
 import type { FetchLike } from './tgju';
 
@@ -57,7 +58,9 @@ export function resolveRecentJalaliDate(
 
   for (let daysBack = 0; daysBack <= 75; daysBack += 1) {
     const candidate = new Date(now.getTime() - daysBack * 86_400_000);
-    const formatted = normalizeDigits(faJalaliDay.format(candidate)).replace(/\u200f|\u200e/g, '').trim();
+    const formatted = normalizeDigits(faJalaliDay.format(candidate))
+      .replace(/\u200f|\u200e/g, '')
+      .trim();
     if (formatted === wanted) {
       // همان روز در ساعت صفر به وقت تهران
       const iranDate = new Intl.DateTimeFormat('en-CA', {
@@ -86,7 +89,8 @@ export async function fetchParsianTable(
       signal,
       cache: 'no-store',
     });
-  } catch {
+  } catch (error) {
+    if (isAbortError(error)) throw new DataSourceError('network', 'parsian: درخواست لغو شد');
     throw new DataSourceError('network', 'parsian: شبکه در دسترس نیست');
   }
 
@@ -107,7 +111,7 @@ export async function fetchParsianTable(
 
 /**
  * نگاشت ردیف‌های جدول پارسیان به نرخ‌ها.
- * ستون‌های جدول tgju: [نام، قیمت، تاریخ شمسی، تغییر، درصد تغییر، …]
+ * ستون‌های جدول tgju: [نام، قیمت (ریال)، تاریخ شمسی، تغییر، درصد تغییر، …]
  */
 export function mapParsianTable(
   table: ParsianTable,
@@ -126,19 +130,16 @@ export function mapParsianTable(
     const price = toNumber(cellText(row[1]));
     if (price === null) continue;
 
-    quotes.push({
-      id: asset.id,
-      labelFa: asset.labelFa,
-      unitFa: asset.unitFa,
-      category: asset.category,
-      price,
-      quoteCurrency: asset.quoteCurrency,
-      decimals: asset.decimals,
-      changePercent: toNumber(cellText(row[4])),
-      changeAmount: toNumber(cellText(row[3])),
-      updatedAt: resolveRecentJalaliDate(cellText(row[2]), now),
-      sourceName,
-    });
+    quotes.push(
+      buildQuote({
+        asset,
+        price,
+        changePercent: toNumber(cellText(row[4])),
+        changeAmount: toNumber(cellText(row[3])),
+        updatedAt: resolveRecentJalaliDate(cellText(row[2]), now),
+        sourceName,
+      }),
+    );
   }
 
   if (quotes.length === 0) {

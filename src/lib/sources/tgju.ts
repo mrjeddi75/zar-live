@@ -1,11 +1,17 @@
-import { DataSourceError } from '../errors';
+import { DataSourceError, isAbortError } from '../errors';
 import { toNumber } from '../parse';
+import { buildQuote } from '../quote';
 import type { AssetDefinition, Quote } from '../types';
 import { TGJU_SOURCE, type TgjuSourceConfig } from '../config';
 
 /** شکل ورودی هر ردیف در پاسخ tgju (فقط فیلدهای مورد استفاده) */
 export interface TgjuEntry {
+  /** قیمت (ریال برای بازار ایران، دلار برای کالاهای جهانی) */
   p?: string;
+  /** بالاترین نرخ روز؛ فعلاً نمایش داده نمی‌شود ولی در پاسخ هست */
+  h?: string | number;
+  /** پایین‌ترین نرخ روز */
+  l?: string | number;
   d?: string | number;
   dp?: string | number;
   ts?: string;
@@ -46,7 +52,8 @@ export async function fetchTgjuSnapshot(
       cache: 'no-store',
     });
   } catch (error) {
-    throw new DataSourceError('network', 'tgju: شبکه در دسترس نیست', undefined);
+    if (isAbortError(error)) throw new DataSourceError('network', 'tgju: درخواست لغو شد');
+    throw new DataSourceError('network', 'tgju: شبکه در دسترس نیست');
   }
 
   if (!response.ok) {
@@ -88,19 +95,16 @@ export function mapTgjuSnapshot(
     const price = toNumber(entry.p);
     if (price === null) continue;
 
-    quotes.push({
-      id: asset.id,
-      labelFa: asset.labelFa,
-      unitFa: asset.unitFa,
-      category: asset.category,
-      price,
-      quoteCurrency: asset.quoteCurrency,
-      decimals: asset.decimals,
-      changePercent: toNumber(entry.dp),
-      changeAmount: toNumber(entry.d),
-      updatedAt: parseTehranTimestamp(entry.ts) ?? parseUpdatedAtFromEnglish(entry.t_en),
-      sourceName,
-    });
+    quotes.push(
+      buildQuote({
+        asset,
+        price,
+        changePercent: toNumber(entry.dp),
+        changeAmount: toNumber(entry.d),
+        updatedAt: parseTehranTimestamp(entry.ts) ?? parseUpdatedAtFromEnglish(entry.t_en),
+        sourceName,
+      }),
+    );
   }
 
   if (quotes.length === 0) {

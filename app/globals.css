@@ -17,6 +17,8 @@
   --muted-strong: #b6c2d9;
   --accent: #5b8cff;
   --accent-2: #8b5cf6;
+  /* رنگ متن روی زمینه‌های رنگی کم‌رنگ و لینک‌ها؛ در تم روشن تیره‌تر است تا کنتراست کافی باشد */
+  --accent-ink: #8ab4ff;
   --accent-contrast: #ffffff;
   /* گرادیان دکمه و نشان فعال؛ تیره‌تر از --accent تا متن سفید کنتراست کافی داشته باشد */
   --primary-from: #3b6bf0;
@@ -53,6 +55,7 @@
   --muted-strong: #3d4a63;
   --accent: #2f6bff;
   --accent-2: #7c3aed;
+  --accent-ink: #1d4ed8;
   --primary-from: #2e63e6;
   --primary-to: #7c3aed;
   --up: #157a3b;
@@ -82,7 +85,10 @@
     --muted-strong: #3d4a63;
     --accent: #2f6bff;
     --accent-2: #7c3aed;
-    --up: #15803d;
+    --accent-ink: #1d4ed8;
+    --primary-from: #2e63e6;
+    --primary-to: #7c3aed;
+    --up: #157a3b;
     --up-bg: rgba(21, 128, 61, 0.1);
     --down: #dc2626;
     --down-bg: rgba(220, 38, 38, 0.09);
@@ -266,10 +272,10 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   flex: 0 0 auto;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 1px solid var(--border-strong);
   background: transparent;
   color: var(--muted-strong);
@@ -288,15 +294,15 @@ a {
   position: absolute;
   top: -6px;
   inset-inline-start: -6px;
-  min-width: 18px;
-  height: 18px;
+  min-width: 19px;
+  height: 19px;
   padding: 0 4px;
   border-radius: 999px;
   background: var(--star);
   color: #1c1405;
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  line-height: 18px;
+  line-height: 19px;
   text-align: center;
 }
 
@@ -322,7 +328,7 @@ a {
   gap: 8px;
   flex-wrap: wrap;
   margin: 12px 4px 0;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--muted);
   line-height: 1.7;
 }
@@ -352,7 +358,11 @@ a {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
+  min-height: 40px;
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -395,7 +405,7 @@ a {
   flex: 1 1 240px;
   min-width: 0;
   padding: 0 12px;
-  height: 40px;
+  height: 44px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
@@ -417,7 +427,8 @@ a {
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9rem;
+  /* ۱۶ پیکسل تا مرورگر iOS هنگام تایپ در کادر جستجو صفحه را بزرگ نکند */
+  font-size: 1rem;
   outline: none;
 }
 
@@ -430,13 +441,17 @@ a {
 }
 
 .controls__clear {
-  width: 22px;
-  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
   border: 0;
   border-radius: 50%;
   background: var(--flat-bg);
   color: var(--muted-strong);
-  font-size: 1rem;
+  font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -448,13 +463,17 @@ a {
 }
 
 .sort-chip {
-  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted-strong);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -467,14 +486,14 @@ a {
 }
 
 .sort-chip--active {
-  color: var(--accent);
+  color: var(--accent-ink);
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
 
 .controls__count {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   color: var(--muted);
 }
 
@@ -500,7 +519,7 @@ a {
 }
 
 .category {
-  scroll-margin-top: calc(var(--topbar-height) + 76px);
+  scroll-margin-top: calc(var(--topbar-height) + 78px);
 }
 
 .category__head {
@@ -728,20 +747,37 @@ a {
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
-.skeleton--lg {
-  height: 26px;
+/* ارتفاع هر میله هم‌اندازه خط متن واقعی کارت است تا هنگام رسیدن داده صفحه نپرد */
+.skeleton--title {
+  width: 55%;
+  height: 1.45rem;
 }
 
-.skeleton--w40 {
-  width: 40%;
+.skeleton--price {
+  width: 72%;
+  height: 1.9rem;
 }
 
-.skeleton--w60 {
-  width: 60%;
+.skeleton--unit {
+  width: 42%;
+  height: 1.4rem;
 }
 
-.skeleton--w80 {
-  width: 80%;
+.skeleton--badge {
+  width: 45%;
+  height: 1.8rem;
+  margin-top: 4px;
+  border-radius: 999px;
+}
+
+.skeleton--foot {
+  width: 38%;
+  height: 0.9rem;
+  margin: 0.25rem 0;
+}
+
+.skeleton--foot.skeleton--short {
+  width: 26%;
 }
 
 @keyframes shimmer {
@@ -764,7 +800,7 @@ a {
 }
 
 .favorites-tools__note {
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   color: var(--muted);
 }
 
@@ -803,13 +839,17 @@ a {
   padding-top: 16px;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   line-height: 1.9;
 }
 
 .footer a {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
 }
 
 /* ---------- موبایل ---------- */
@@ -852,24 +892,25 @@ a {
     gap: 6px;
   }
 
+  /* هدف لمسی ۴۴ پیکسل برای همه دکمه‌های آیکونی و اصلی در موبایل */
   .icon-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
   }
 
   .btn {
-    padding: 8px 12px;
-    font-size: 0.8rem;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 0.84rem;
   }
 
   .statusline {
     margin: 6px 2px 0;
-    font-size: 0.68rem;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.8rem;
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow: visible;
   }
 
   .statusline__dot,
@@ -889,8 +930,9 @@ a {
   }
 
   .chip {
-    padding: 5px 11px;
-    font-size: 0.76rem;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
   }
 
   .categories {
@@ -899,7 +941,7 @@ a {
   }
 
   .category {
-    scroll-margin-top: calc(var(--topbar-height) + 58px);
+    scroll-margin-top: calc(var(--topbar-height) + 68px);
   }
 
   .controls {
@@ -909,7 +951,12 @@ a {
 
   .controls__search {
     flex: 1 1 100%;
-    height: 38px;
+    height: 44px;
+  }
+
+  .controls__clear {
+    width: 40px;
+    height: 40px;
   }
 
   .controls__sorts {
@@ -924,13 +971,9 @@ a {
   }
 
   .sort-chip {
-    padding: 6px 10px;
-    font-size: 0.72rem;
-  }
-
-  .favorites-tools .btn {
-    padding: 6px 10px;
-    font-size: 0.74rem;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
   }
 
   .category__title {
@@ -938,7 +981,30 @@ a {
   }
 
   .category__desc {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .skeleton--title {
+    height: 1.3rem;
+  }
+
+  .skeleton--price {
+    height: 1.45rem;
+  }
+
+  .skeleton--badge {
+    height: 1.7rem;
+  }
+
+  /* در موبایل پابرگ کارت واقعی دو خطی می‌شود؛ اسکلت هم دو خطی است تا ارتفاع صفحه نپرد */
+  .skeleton--foot {
+    width: 62%;
+    height: 1rem;
+    margin: 0.2rem 0;
+  }
+
+  .skeleton--foot.skeleton--short {
+    width: 42%;
   }
 
   .asset-grid {
@@ -1000,7 +1066,7 @@ a {
   }
 
   .footer {
-    font-size: 0.71rem;
+    font-size: 0.8rem;
   }
 }
 

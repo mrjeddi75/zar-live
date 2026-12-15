@@ -1,6 +1,7 @@
 import { COINGECKO_SOURCE, type CoinGeckoSourceConfig } from '../config';
-import { DataSourceError } from '../errors';
+import { DataSourceError, isAbortError } from '../errors';
 import { toNumber } from '../parse';
+import { buildQuote } from '../quote';
 import type { AssetDefinition, Quote } from '../types';
 import type { FetchLike } from './tgju';
 
@@ -49,7 +50,8 @@ export async function fetchCoinGecko(
       signal,
       cache: 'no-store',
     });
-  } catch {
+  } catch (error) {
+    if (isAbortError(error)) throw new DataSourceError('network', 'coingecko: درخواست لغو شد');
     throw new DataSourceError('network', 'coingecko: شبکه در دسترس نیست');
   }
 
@@ -86,22 +88,18 @@ export function mapCoinGeckoResponse(
     const price = toNumber(row?.usd);
     if (!row || price === null) continue;
 
-    quotes.push({
-      id: asset.id,
-      labelFa: asset.labelFa,
-      unitFa: asset.unitFa,
-      category: asset.category,
-      price,
-      quoteCurrency: asset.quoteCurrency,
-      decimals: asset.decimals,
-      changePercent: toNumber(row.usd_24h_change),
-      changeAmount: null,
-      updatedAt:
-        typeof row.last_updated_at === 'number'
-          ? new Date(row.last_updated_at * 1000).toISOString()
-          : null,
-      sourceName,
-    });
+    quotes.push(
+      buildQuote({
+        asset,
+        price,
+        changePercent: toNumber(row.usd_24h_change),
+        updatedAt:
+          typeof row.last_updated_at === 'number'
+            ? new Date(row.last_updated_at * 1000).toISOString()
+            : null,
+        sourceName,
+      }),
+    );
   }
 
   if (quotes.length === 0) {

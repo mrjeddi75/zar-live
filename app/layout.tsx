@@ -2,12 +2,49 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/vazirmatn';
 import './globals.css';
 
+const TITLE = 'بازار امروز — نرخ لحظه‌ای بازارهای مالی';
+const DESCRIPTION =
+  'نمایش لحظه‌ای نرخ ارز، طلا و سکه، فلزات و کالاهای جهانی و ۱۰ رمزارز برتر؛ فارسی، راست‌چین و با امکان نشان‌کردن دارایی‌های محبوب.';
+
+/**
+ * آدرس پایه سایت برای متادیتای اشتراک‌گذاری (og:url و og:image).
+ * روی GitHub Pages به‌صورت پیش‌فرض origin + NEXT_PUBLIC_BASE_PATH ساخته می‌شود.
+ */
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://mrjeddi75.github.io').replace(
+  /\/+$/,
+  '',
+);
+const siteUrl = `${siteOrigin}${basePath}`;
+const ogImage = {
+  url: `${siteUrl}/og-image.png`,
+  width: 1200,
+  height: 630,
+  alt: 'بازار امروز — نرخ لحظه‌ای بازارهای مالی',
+};
+
 export const metadata: Metadata = {
-  title: 'بازار امروز — نرخ لحظه‌ای بازارهای مالی',
-  description:
-    'نمایش لحظه‌ای نرخ ارز، طلا و سکه، فلزات و کالاهای جهانی و ۱۰ رمزارز برتر؛ فارسی، راست‌چین و با امکان نشان‌کردن دارایی‌های محبوب.',
+  metadataBase: new URL(`${siteUrl}/`),
+  title: TITLE,
+  description: DESCRIPTION,
   applicationName: 'بازار امروز',
   robots: { index: true, follow: true },
+  alternates: { canonical: `${siteUrl}/` },
+  openGraph: {
+    type: 'website',
+    locale: 'fa_IR',
+    url: `${siteUrl}/`,
+    siteName: 'بازار امروز',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [ogImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [ogImage.url],
+  },
 };
 
 export const viewport: Viewport = {

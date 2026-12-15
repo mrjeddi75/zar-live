@@ -2,19 +2,58 @@
 
 import { useEffect, useState } from 'react';
 import { CATEGORY_META, CATEGORY_ORDER } from '@/lib/config';
+import type { Category } from '@/lib/types';
+
+interface CategoryNavProps {
+  /** بخش‌هایی که الان روی صفحه هستند؛ بخش فیلترشده در نوار نمی‌آید */
+  categories?: Category[];
+}
 
 /**
  * نوار چسبان بخش‌ها؛ در موبایل با اسکرول افقی و در دسکتاپ به‌صورت ردیفی نمایش
- * داده می‌شود تا با ۴۵ کارت، جابه‌جایی بین بخش‌ها آسان باشد.
+ * داده می‌شود تا جابه‌جایی بین بخش‌ها آسان باشد.
  */
-export function CategoryNav() {
-  const [active, setActive] = useState<string>(`#cat-${CATEGORY_ORDER[0]}`);
+export function CategoryNav({ categories = CATEGORY_ORDER }: CategoryNavProps) {
+  const [active, setActive] = useState<string>(`#cat-${categories[0] ?? CATEGORY_ORDER[0]}`);
+
+  // ارتفاع واقعی هدر را می‌سنجیم تا نوار چسبان دقیقاً زیر آن بنشیند، نه ۷ پیکسل داخلش
+  useEffect(() => {
+    const topbar = document.querySelector<HTMLElement>('.topbar');
+    if (!topbar) return undefined;
+
+    const apply = () => {
+      const height = Math.round(topbar.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty('--topbar-height', `${height}px`);
+      }
+    };
+    apply();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', apply);
+      return () => window.removeEventListener('resize', apply);
+    }
+    const observer = new ResizeObserver(apply);
+    observer.observe(topbar);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    const sections = CATEGORY_ORDER.map((category) => document.getElementById(`cat-${category}`))
-      .filter((element): element is HTMLElement => Boolean(element));
+    const present = categories.filter((category) => document.getElementById(`cat-${category}`));
 
-    if (sections.length === 0 || typeof IntersectionObserver === 'undefined') return undefined;
+    if (present.length === 0) {
+      setActive(`#cat-${categories[0] ?? CATEGORY_ORDER[0]}`);
+      return undefined;
+    }
+
+    // اگر بخش فعال فعلی با جستجو پنهان شده باشد، به اولین بخش دیده‌شده برمی‌گردیم
+    setActive((current) =>
+      present.some((category) => `#cat-${category}` === current)
+        ? current
+        : `#cat-${present[0]}`,
+    );
+
+    if (typeof IntersectionObserver === 'undefined') return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -26,13 +65,16 @@ export function CategoryNav() {
       { rootMargin: '-30% 0px -55% 0px', threshold: [0, 0.25, 0.6] },
     );
 
-    sections.forEach((section) => observer.observe(section));
+    for (const category of present) {
+      const section = document.getElementById(`cat-${category}`);
+      if (section) observer.observe(section);
+    }
     return () => observer.disconnect();
-  }, []);
+  }, [categories]);
 
   return (
     <nav className="cat-nav" aria-label="بخش‌های بازار">
-      {CATEGORY_ORDER.map((category) => {
+      {categories.map((category) => {
         const href = `#cat-${category}`;
         return (
           <a

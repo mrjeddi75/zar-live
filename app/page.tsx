@@ -36,7 +36,9 @@ export default function HomePage() {
 
   const refreshing = status === 'loading' || status === 'refreshing';
 
-  // جستجو و مرتب‌سازی روی همان داده‌های بارگذاری‌شده انجام می‌شود؛ درخواست تازه‌ای ندارد
+  const hasQuery = query.trim() !== '';
+
+  // جستجو و مرتب‌سازی روی داده بارگذاری‌شده انجام می‌شود؛ درخواست تازه‌ای نمی‌زند
   const visible = useMemo(
     () =>
       results
@@ -44,8 +46,18 @@ export default function HomePage() {
           ...result,
           quotes: sortQuotes(filterQuotes(result.quotes, query), sort),
         }))
-        .filter((result) => result.quotes.length > 0),
-    [results, query, sort],
+        .filter((result) => {
+          if (result.quotes.length > 0) return true;
+          // بخش خالی فقط قبل از رسیدن داده یا وقتی خطا دارد نمایش داده می‌شود
+          if (hasQuery) return false;
+          return status === 'loading' || result.error !== null;
+        }),
+    [results, query, sort, hasQuery, status],
+  );
+
+  const visibleCategories = useMemo(
+    () => visible.map((result) => result.category),
+    [visible],
   );
 
   const totalQuotes = results.reduce((sum, result) => sum + result.quotes.length, 0);
@@ -121,7 +133,7 @@ export default function HomePage() {
         </span>
       </p>
 
-      <CategoryNav />
+      <CategoryNav categories={visibleCategories} />
 
       <DashboardControls
         query={query}
@@ -141,7 +153,7 @@ export default function HomePage() {
         />
       ) : null}
 
-      {visible.length === 0 && !globalError && status !== 'loading' ? (
+      {hasQuery && visible.length === 0 && !globalError && status !== 'loading' ? (
         <div className="empty-state empty-state--card">
           <h2>چیزی با این جستجو پیدا نشد</h2>
           <p>نام دارایی را کوتاه‌تر بنویسید یا عبارت جستجو را پاک کنید.</p>

@@ -18,6 +18,9 @@
   --accent: #5b8cff;
   --accent-2: #8b5cf6;
   --accent-contrast: #ffffff;
+  /* گرادیان دکمه و نشان فعال؛ تیره‌تر از --accent تا متن سفید کنتراست کافی داشته باشد */
+  --primary-from: #3b6bf0;
+  --primary-to: #7c3aed;
   --up: #34d399;
   --up-bg: rgba(52, 211, 153, 0.13);
   --down: #fb7185;
@@ -30,6 +33,8 @@
   --shadow-1: 0 1px 2px rgba(2, 6, 16, 0.4);
   --shadow-2: 0 12px 28px rgba(2, 6, 16, 0.45);
   --font-fa: 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* ارتفاع واقعی هدر چسبان؛ CategoryNav آن را اندازه می‌گیرد و به‌روز می‌کند */
+  --topbar-height: 57px;
   color-scheme: dark;
 }
 
@@ -48,7 +53,9 @@
   --muted-strong: #3d4a63;
   --accent: #2f6bff;
   --accent-2: #7c3aed;
-  --up: #15803d;
+  --primary-from: #2e63e6;
+  --primary-to: #7c3aed;
+  --up: #157a3b;
   --up-bg: rgba(21, 128, 61, 0.1);
   --down: #dc2626;
   --down-bg: rgba(220, 38, 38, 0.09);
@@ -231,8 +238,8 @@ a {
 
 .btn--primary {
   color: var(--accent-contrast);
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 8px 20px rgba(91, 140, 255, 0.26);
+  background: linear-gradient(135deg, var(--primary-from), var(--primary-to));
+  box-shadow: 0 8px 20px rgba(59, 107, 240, 0.26);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -335,9 +342,9 @@ a {
   padding: 14px 2px 6px;
   scrollbar-width: none;
   position: sticky;
-  top: var(--topbar-offset, 74px);
+  top: calc(var(--topbar-height) + 14px);
   z-index: 20;
-  background: linear-gradient(var(--bg) 65%, transparent);
+  background: linear-gradient(var(--bg) 72%, transparent);
 }
 
 .cat-nav::-webkit-scrollbar {
@@ -365,9 +372,9 @@ a {
 
 .chip--active {
   color: var(--accent-contrast);
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: linear-gradient(135deg, var(--primary-from), var(--primary-to));
   border-color: transparent;
-  box-shadow: 0 6px 16px rgba(91, 140, 255, 0.24);
+  box-shadow: 0 6px 16px rgba(59, 107, 240, 0.24);
 }
 
 
@@ -493,7 +500,7 @@ a {
 }
 
 .category {
-  scroll-margin-top: 130px;
+  scroll-margin-top: calc(var(--topbar-height) + 76px);
 }
 
 .category__head {
@@ -545,7 +552,7 @@ a {
   align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
-  padding-inline-start: 30px;
+  padding-inline-start: 34px;
 }
 
 .asset-card__title {
@@ -589,7 +596,7 @@ a {
 
 .asset-card__unit {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -597,7 +604,7 @@ a {
 /* حباب سکه: معیار مشتق‌شده، عمداً کم‌رنگ تا با تغییر قیمت اشتباه نشود */
 .asset-card__bubble {
   margin: 1px 0 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -615,7 +622,7 @@ a {
   padding-top: 7px;
   border-top: 1px dashed var(--border);
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
 }
 
 /* ---------- نشان تغییر ---------- */
@@ -625,7 +632,7 @@ a {
   gap: 3px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 800;
   white-space: nowrap;
   flex: 0 0 auto;
@@ -649,15 +656,16 @@ a {
 /* ---------- ستاره علاقه‌مندی ---------- */
 .fav-btn {
   position: absolute;
-  top: 9px;
-  inset-inline-start: 9px;
+  top: 5px;
+  inset-inline-start: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  /* هدف لمسی بزرگ‌تر از آیکون تا لمس روی موبایل راحت باشد */
+  width: 40px;
+  height: 40px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -875,8 +883,9 @@ a {
 
   .cat-nav {
     margin: 0 -10px;
-    padding: 8px 10px 6px;
-    top: calc(50px + env(safe-area-inset-top));
+    padding: 8px 10px 7px;
+    top: var(--topbar-height);
+    background: linear-gradient(var(--bg) 84%, transparent);
   }
 
   .chip {
@@ -890,7 +899,7 @@ a {
   }
 
   .category {
-    scroll-margin-top: 92px;
+    scroll-margin-top: calc(var(--topbar-height) + 58px);
   }
 
   .controls {
@@ -949,8 +958,12 @@ a {
     box-shadow: none;
   }
 
+  .asset-card__head {
+    padding-inline-start: 38px;
+  }
+
   .asset-card__title {
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     line-height: 1.55;
   }
 
@@ -959,24 +972,27 @@ a {
   }
 
   .asset-card__unit {
-    font-size: 0.66rem;
-  }
-
-  .change-badge {
-    padding: 1px 6px;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
   }
 
   .asset-card__foot {
     gap: 2px 6px;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     padding-top: 6px;
   }
 
+  .change-badge {
+    padding: 2px 7px;
+    font-size: 0.75rem;
+  }
+
   .fav-btn {
-    width: 28px;
-    height: 28px;
-    margin: -3px -3px 0 0;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border-radius: 12px;
   }
 
   .error-box {

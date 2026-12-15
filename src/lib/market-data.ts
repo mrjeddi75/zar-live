@@ -1,5 +1,5 @@
 import { ASSETS, CATEGORY_ORDER, COINGECKO_SOURCE, TGJU_PARSIAN_SOURCE, TGJU_SOURCE } from './config';
-import { userMessageFor } from './errors';
+import { logSourceError, userMessageFor } from './errors';
 import { fetchCoinGecko, mapCoinGeckoResponse } from './sources/coingecko';
 import type { FetchLike } from './sources/tgju';
 import { fetchTgjuSnapshot, mapTgjuSnapshot } from './sources/tgju';
@@ -75,6 +75,8 @@ async function loadProvider(
       error: null,
     };
   } catch (error) {
+    // پیام کاربر کوتاه است؛ جزئیات فنی در کنسول می‌ماند تا عیب‌یابی سخت نشود
+    logSourceError(provider, error);
     return { name: providerName(provider), quotes: [], error: userMessageFor(error) };
   }
 }
@@ -132,25 +134,14 @@ export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOut
   return { results, fetchedAt: anySuccess ? new Date().toISOString() : null };
 }
 
-/** وضعیت اولیه پیش از بارگذاری: همه بخش‌ها در حالت انتظار */
-export function pendingResults(assets: AssetDefinition[] = ASSETS): CategoryResult[] {
+/**
+ * وضعیت اولیه پیش از بارگذاری: بخش‌ها خالی‌اند و رابط کاربری به‌جای عدد
+ * ساختگی، «اسکلت بارگذاری» نشان می‌دهد.
+ */
+export function initialResults(): CategoryResult[] {
   return CATEGORY_ORDER.map((category) => ({
     category,
-    quotes: assets
-      .filter((asset) => asset.category === category)
-      .map((asset) => ({
-        id: asset.id,
-        labelFa: asset.labelFa,
-        unitFa: asset.unitFa,
-        category: asset.category,
-        price: NaN,
-        quoteCurrency: asset.quoteCurrency,
-        decimals: asset.decimals,
-        changePercent: null,
-        changeAmount: null,
-        updatedAt: null,
-        sourceName: '',
-      })),
+    quotes: [],
     error: null,
     sourceName: '',
   }));

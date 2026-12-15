@@ -1,6 +1,6 @@
 'use client';
 
-import { CATEGORY_META } from '@/lib/config';
+import { CATEGORY_META, assetsInCategory } from '@/lib/config';
 import type { CategoryResult } from '@/lib/types';
 import { AssetCard } from './AssetCard';
 import { ErrorBox } from './ErrorBox';
@@ -18,7 +18,8 @@ interface CategorySectionProps {
 
 /**
  * یک بخش مستقل از صفحه (ارز، طلا، بازار جهانی، رمزارز).
- * خطا یا بارگذاری در یک بخش هیچ تأثیری روی بخش‌های دیگر ندارد.
+ * تا وقتی نرخی نرسیده، به‌جای عدد ساختگی اسکلت نمایش می‌دهد و خطای یک بخش
+ * هیچ تأثیری روی بخش‌های دیگر ندارد.
  */
 export function CategorySection({
   result,
@@ -31,10 +32,16 @@ export function CategorySection({
 }: CategorySectionProps) {
   const meta = CATEGORY_META[result.category];
   const titleId = `cat-title-${result.category}`;
-  const showSkeletons = loading && result.quotes.length === 0;
+  const showSkeletons = loading && result.quotes.length === 0 && !result.error;
+  const skeletonCount = assetsInCategory(result.category).length;
 
   return (
-    <section className="category" id={`cat-${result.category}`} aria-labelledby={titleId}>
+    <section
+      className="category"
+      id={`cat-${result.category}`}
+      aria-labelledby={titleId}
+      aria-busy={showSkeletons || undefined}
+    >
       <div className="category__head">
         <h2 id={titleId} className="category__title">
           {meta.title}
@@ -51,8 +58,8 @@ export function CategorySection({
         />
       ) : showSkeletons ? (
         <div className="asset-grid">
-          {result.quotes.map((quote) => (
-            <SkeletonCard key={quote.id} />
+          {Array.from({ length: skeletonCount }, (_, index) => (
+            <SkeletonCard key={index} />
           ))}
         </div>
       ) : (

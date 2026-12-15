@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { CategorySection } from '@/components/CategorySection';
+import { AssetCard } from '@/components/AssetCard';
 import { ErrorBox } from '@/components/ErrorBox';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -18,8 +18,9 @@ import { formatRelativeTime } from '@/lib/format';
 
 /**
  * صفحه علاقه‌مندی‌ها: همان کارت‌های صفحه اصلی، فقط برای دارایی‌هایی که
- * کاربر با ستاره انتخاب کرده است. فهرست در localStorage مرورگر ذخیره می‌شود
- * و می‌توان آن را در فایل JSON خروجی/ورودی کرد.
+ * کاربر با ستاره انتخاب کرده است. همه کارت‌ها در یک شبکه پیوسته و بدون
+ * جدا کردن بازارها کنار هم قرار می‌گیرند. فهرست در localStorage مرورگر
+ * ذخیره می‌شود و می‌توان آن را در فایل JSON خروجی/ورودی کرد.
  */
 export default function FavoritesPage() {
   const { results, status, lastUpdated, refresh, globalError } = useMarketData();
@@ -34,14 +35,16 @@ export default function FavoritesPage() {
   }, []);
 
   const refreshing = status === 'loading' || status === 'refreshing';
-  const filtered = results
-    .map((result) => ({ ...result, quotes: filterByFavorites(result.quotes, favorites) }))
-    .filter((result) => result.quotes.length > 0);
-
-  const hasFavorites = favorites.length > 0;
+  const waitingForData = !ready || (status === 'loading' && !lastUpdated);
+  // شناسه‌های قدیمی که دیگر در فهرست دارایی‌ها نیستند شمارش و نمایش داده نمی‌شوند
+  const knownIds = new Set(ASSETS.map((asset) => asset.id));
+  const activeFavorites = favorites.filter((id) => knownIds.has(id));
+  const favoriteQuotes = results.flatMap((result) => filterByFavorites(result.quotes, favorites));
+  const hasFailedResult = results.some((result) => result.error !== null);
+  const hasFavorites = activeFavorites.length > 0;
 
   const exportFavorites = () => {
-    const payload = toFavoritesExport(favorites);
+    const payload = toFavoritesExport(activeFavorites);
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -93,7 +96,7 @@ export default function FavoritesPage() {
             <h1 className="topbar__title">علاقه‌مندی‌ها</h1>
             <p className="topbar__subtitle">
               {hasFavorites
-                ? `${favorites.length.toLocaleString('fa-IR')} دارایی انتخاب‌شده`
+                ? `${activeFavorites.length.toLocaleString('fa-IR')} دارایی انتخاب‌شده`
                 : 'هنوز دارایی‌ای انتخاب نکرده‌اید'}
             </p>
           </div>
@@ -148,7 +151,7 @@ export default function FavoritesPage() {
         <ErrorBox title="مشکل در دریافت داده" message={globalError} onRetry={refresh} busy={refreshing} />
       ) : null}
 
-      {!ready || (status === 'loading' && !lastUpdated) ? (
+      {waitingForData ? (
         <p className="empty-state">در حال خواندن علاقه‌مندی‌ها…</p>
       ) : !hasFavorites ? (
         <div className="empty-state empty-state--card">
@@ -163,18 +166,25 @@ export default function FavoritesPage() {
         </div>
       ) : (
         <div className="categories">
-          {filtered.map((result) => (
-            <CategorySection
-              key={result.category}
-              result={result}
-              loading={false}
-              refreshing={refreshing}
+          {hasFailedResult && !globalError ? (
+            <ErrorBox
+              title="برخی نرخ‌ها دریافت نشد"
+              message="نرخ بعضی دارایی‌ها الان در دسترس نیست؛ بقیه کارت‌ها پایین‌تر نمایش داده می‌شوند."
               onRetry={refresh}
-              now={now}
-              isFavorite={isFavorite}
-              onToggleFavorite={toggle}
+              busy={refreshing}
             />
-          ))}
+          ) : null}
+          <div className="asset-grid">
+            {favoriteQuotes.map((quote) => (
+              <AssetCard
+                key={quote.id}
+                quote={quote}
+                now={now}
+                favorite={isFavorite(quote.id)}
+                onToggleFavorite={toggle}
+              />
+            ))}
+          </div>
         </div>
       )}
     </main>

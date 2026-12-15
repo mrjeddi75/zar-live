@@ -1,10 +1,8 @@
-import { ASSETS, CATEGORY_ORDER, COINGECKO_SOURCE, TGJU_PARSIAN_SOURCE, TGJU_SOURCE } from './config';
+import { ASSETS, CATEGORY_ORDER, COINGECKO_SOURCE, TAKHMINZAN_SOURCE } from './config';
 import { logSourceError, userMessageFor } from './errors';
 import { fetchCoinGecko, mapCoinGeckoResponse } from './sources/coingecko';
-import type { FetchLike } from './sources/tgju';
-import { fetchTgjuSnapshot, mapTgjuSnapshot } from './sources/tgju';
-import { fetchParsianTable, mapParsianTable } from './sources/tgjuParsian';
-import type { AssetDefinition, Category, CategoryResult, ProviderId, Quote } from './types';
+import { fetchTakhminzan, mapTakhminzan } from './sources/takhminzan';
+import type { AssetDefinition, Category, CategoryResult, FetchLike, ProviderId, Quote } from './types';
 
 export interface LoadOptions {
   /** برای تست، fetch قابل تزریق است */
@@ -25,15 +23,14 @@ interface ProviderOutcome {
   error: string | null;
 }
 
-export const PROVIDERS: ProviderId[] = ['tgju', 'tgju-parsian', 'coingecko'];
+export const PROVIDERS: ProviderId[] = ['takhminzan', 'coingecko'];
 
 export function providerName(provider: ProviderId): string {
   if (provider === 'coingecko') return COINGECKO_SOURCE.name;
-  if (provider === 'tgju-parsian') return TGJU_PARSIAN_SOURCE.name;
-  return TGJU_SOURCE.name;
+  return TAKHMINZAN_SOURCE.name;
 }
 
-/** کدام منابع برای یک بخش داده می‌دهند (مثلاً طلا هم از tgju هم پارسیان) */
+/** کدام منابع برای یک بخش داده می‌دهند */
 export function providersForCategory(
   category: Category,
   assets: AssetDefinition[] = ASSETS,
@@ -60,18 +57,10 @@ async function loadProvider(
         error: null,
       };
     }
-    if (provider === 'tgju-parsian') {
-      const table = await fetchParsianTable(fetchImpl, signal, TGJU_PARSIAN_SOURCE);
-      return {
-        name: TGJU_PARSIAN_SOURCE.name,
-        quotes: mapParsianTable(table, assets, TGJU_PARSIAN_SOURCE.name),
-        error: null,
-      };
-    }
-    const snapshot = await fetchTgjuSnapshot(fetchImpl, signal, TGJU_SOURCE);
+    const payload = await fetchTakhminzan(fetchImpl, signal, TAKHMINZAN_SOURCE);
     return {
-      name: TGJU_SOURCE.name,
-      quotes: mapTgjuSnapshot(snapshot, assets, TGJU_SOURCE.name),
+      name: TAKHMINZAN_SOURCE.name,
+      quotes: mapTakhminzan(payload, assets, TAKHMINZAN_SOURCE.name),
       error: null,
     };
   } catch (error) {
@@ -85,8 +74,8 @@ async function loadProvider(
  * بارگذاری همه دسته‌ها.
  *
  * هر منبع مستقل فراخوانی می‌شود، پس خطای یک منبع فقط نرخ‌های همان منبع را حذف
- * می‌کند؛ بقیه بخش‌ها سالم می‌مانند. مثلاً اگر TGJU قطع شود، «طلا و سکه» فقط
- * سکه پارسیان را نشان می‌دهد و رمزارزها دست‌نخورده‌اند.
+ * می‌کند؛ بقیه بخش‌ها سالم می‌مانند. مثلاً اگر تخمین‌زن قطع شود، بخش‌های «ارز»،
+ * «طلا و سکه» و «بازار جهانی» خطا نشان می‌دهند و رمزارزها (CoinGecko) دست‌نخورده‌اند.
  */
 export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOutcome> {
   const assets = options.assets ?? ASSETS;
@@ -125,7 +114,8 @@ export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOut
       quotes,
       error,
       sourceName:
-        failures[0]?.name ?? providerName(providersForCategory(category, assets)[0] ?? 'tgju'),
+        failures[0]?.name ??
+        providerName(providersForCategory(category, assets)[0] ?? 'takhminzan'),
     };
   });
 

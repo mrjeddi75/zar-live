@@ -3,10 +3,13 @@
 export type Category = 'currency' | 'gold' | 'commodity' | 'crypto';
 
 /** شناسه منبع داده هر دارایی */
-export type ProviderId = 'tgju' | 'tgju-parsian' | 'coingecko';
+export type ProviderId = 'takhminzan' | 'coingecko';
 
 /** واحد پولی‌ای که نرخ با آن نمایش داده می‌شود */
 export type QuoteCurrency = 'IRT' | 'USD';
+
+/** شکل fetch قابل تزریق در تست‌ها */
+export type FetchLike = typeof fetch;
 
 /** تعریف هر دارایی در فهرست نمایش */
 export interface AssetDefinition {
@@ -19,10 +22,8 @@ export interface AssetDefinition {
   quoteCurrency: QuoteCurrency;
   /** منبعی که این دارایی از آن خوانده می‌شود */
   provider: ProviderId;
-  /** کلید معادل در فضای داده tgju (اگر این دارایی از tgju خوانده شود) */
-  tgjuKey?: string;
-  /** نام دقیق دارایی در جدول سکه‌های پارسیان tgju */
-  parsianName?: string;
+  /** نماد معادل در پاسخ JSON تخمین‌زن (اگر این دارایی از تخمین‌زن خوانده شود) */
+  takhminzanSymbol?: string;
   /** شناسه معادل در CoinGecko (برای رمزارزها) */
   coingeckoId?: string;
   /** تعداد رقم اعشار پیشنهادی برای نمایش */

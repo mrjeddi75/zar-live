@@ -721,11 +721,6 @@ a,
   transform: scale(1.06);
 }
 
-/* صفحه علاقه‌مندی‌ها: توضیح بخش‌ها تکرار لازم ندارد */
-.page--favorites .category__desc {
-  display: none;
-}
-
 /* ---------- خطا و بارگذاری ---------- */
 .error-box {
   padding: 16px 18px;

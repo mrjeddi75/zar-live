@@ -8,17 +8,10 @@ import type { AssetDefinition, Category, ProviderId } from './types';
 
 export type { ProviderId };
 
-export interface TgjuSourceConfig {
+export interface TakhminzanSourceConfig {
   name: string;
-  /** آدرس JSON یکجای بازارهای tgju */
-  snapshotUrl: string;
-  categories: Category[];
-}
-
-export interface TgjuParsianSourceConfig {
-  name: string;
-  /** جدول لحظه‌ای سکه‌های پارسیان در API tgju */
-  listUrl: string;
+  /** آدرس JSON یکجای بازارهای تخمین‌زن (طلا، سکه، ارز و چند کالای جهانی) */
+  apiUrl: string;
   categories: Category[];
 }
 
@@ -30,19 +23,12 @@ export interface CoinGeckoSourceConfig {
   categories: Category[];
 }
 
-export const TGJU_SOURCE: TgjuSourceConfig = {
-  name: 'TGJU',
-  snapshotUrl:
-    process.env.NEXT_PUBLIC_TGJU_SNAPSHOT_URL ?? 'https://call3.tgju.org/ajax.json',
+export const TAKHMINZAN_SOURCE: TakhminzanSourceConfig = {
+  name: 'تخمین‌زن',
+  apiUrl:
+    process.env.NEXT_PUBLIC_TAKHMINZAN_API_URL ??
+    'https://api.takhminzan.com/currencies-1.json',
   categories: ['currency', 'gold', 'commodity'],
-};
-
-export const TGJU_PARSIAN_SOURCE: TgjuParsianSourceConfig = {
-  name: 'TGJU',
-  listUrl:
-    process.env.NEXT_PUBLIC_TGJU_PARSIAN_URL ??
-    'https://api.tgju.org/v1/market/list-data?category_ids=79535&extra_data=1&lang=fa',
-  categories: ['gold'],
 };
 
 export const COINGECKO_SOURCE: CoinGeckoSourceConfig = {
@@ -82,15 +68,15 @@ export const REQUEST_TIMEOUT_MS = 12_000;
 export const CATEGORY_META: Record<Category, { title: string; description: string }> = {
   currency: {
     title: 'ارز',
-    description: 'دلار و یورو و ۱۰ ارز پرطرفدار بازار آزاد تهران (به تومان)',
+    description: 'دلار، یورو و درهم امارات بازار آزاد تهران (به تومان)',
   },
   gold: {
     title: 'طلا و سکه',
-    description: 'طلای ۱۸ و ۲۴ عیار، مثقال و سکه‌های رایج (به تومان)',
+    description: 'طلای ۱۸ و ۲۴ عیار، سکه‌های رایج و سکه ۱ گرمی پارسیان (به تومان)',
   },
   commodity: {
     title: 'بازار جهانی',
-    description: 'نفت، فلزات گران‌بها، فلزات پایه و انرژی (به دلار)',
+    description: 'نفت برنت، انس طلا و نقره و مس (به دلار)',
   },
   crypto: {
     title: 'رمزارزها',
@@ -103,18 +89,18 @@ export const CATEGORY_ORDER: Category[] = ['currency', 'gold', 'commodity', 'cry
 /**
  * فهرست دارایی‌های نمایش‌داده‌شده.
  * برای افزودن یک دارایی جدید کافی است یک ردیف اینجا اضافه کنید و کلید معادلش
- * (tgjuKey، parsianName یا coingeckoId) را از همان منبع بردارید.
+ * (takhminzanSymbol یا coingeckoId) را از همان منبع بردارید.
  */
 export const ASSETS: AssetDefinition[] = [
-  // ---------- ارز ----------
+  // ---------- ارز (تخمین‌زن) ----------
   {
     id: 'usd',
     labelFa: 'دلار آمریکا',
     unitFa: 'تومان',
     category: 'currency',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_dollar_rl',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'USD',
   },
   {
     id: 'eur',
@@ -122,8 +108,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'currency',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_eur',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'EUR',
   },
   {
     id: 'aed',
@@ -131,101 +117,19 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'currency',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_aed',
-  },
-  {
-    id: 'try',
-    labelFa: 'لیر ترکیه',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_try',
-  },
-  {
-    id: 'gbp',
-    labelFa: 'پوند انگلیس',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_gbp',
-  },
-  {
-    id: 'cad',
-    labelFa: 'دلار کانادا',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_cad',
-  },
-  {
-    id: 'aud',
-    labelFa: 'دلار استرالیا',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_aud',
-  },
-  {
-    id: 'jpy',
-    labelFa: 'ین ژاپن',
-    // TGJU نرخ ین را برای هر ۱۰۰ ین منتشر می‌کند، نه هر ۱ ین
-    unitFa: 'تومان (هر ۱۰۰ ین)',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_jpy',
-  },
-  {
-    id: 'cny',
-    labelFa: 'یوان چین',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_cny',
-  },
-  {
-    id: 'rub',
-    labelFa: 'روبل روسیه',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_rub',
-  },
-  {
-    id: 'chf',
-    labelFa: 'فرانک سوئیس',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_chf',
-  },
-  {
-    id: 'sar',
-    labelFa: 'ریال عربستان',
-    unitFa: 'تومان',
-    category: 'currency',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'price_sar',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'AED',
   },
 
-  // ---------- طلا و سکه ----------
+  // ---------- طلا و سکه (تخمین‌زن) ----------
   {
     id: 'gold-18',
     labelFa: 'طلای ۱۸ عیار (هر گرم)',
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'geram18',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'Gold18',
   },
   {
     id: 'gold-24',
@@ -233,17 +137,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'geram24',
-  },
-  {
-    id: 'mesghal',
-    labelFa: 'مثقال طلا',
-    unitFa: 'تومان',
-    category: 'gold',
-    quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'mesghal',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'Gold24',
   },
   {
     id: 'sekke-emami',
@@ -251,8 +146,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'sekee',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'IMCOIN',
   },
   {
     id: 'sekke-bahar',
@@ -260,8 +155,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'sekeb',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'BACOIN',
   },
   {
     id: 'sekke-nim',
@@ -269,8 +164,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'nim',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'HACOIN',
   },
   {
     id: 'sekke-rob',
@@ -278,8 +173,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'rob',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'QUCOIN',
   },
   {
     id: 'sekke-gerami',
@@ -287,8 +182,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju',
-    tgjuKey: 'gerami',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'GRCOIN',
   },
   {
     id: 'parsian-1g',
@@ -296,29 +191,19 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'تومان',
     category: 'gold',
     quoteCurrency: 'IRT',
-    provider: 'tgju-parsian',
-    parsianName: 'سکه پارسیان ۱/۰۰۰',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'PARSIAN_1000',
   },
 
-  // ---------- بازار جهانی ----------
+  // ---------- بازار جهانی (تخمین‌زن) ----------
   {
     id: 'oil-brent',
     labelFa: 'نفت برنت',
     unitFa: 'دلار (هر بشکه)',
     category: 'commodity',
     quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'oil_brent',
-    decimals: 2,
-  },
-  {
-    id: 'oil-wti',
-    labelFa: 'نفت خام WTI',
-    unitFa: 'دلار (هر بشکه)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'louisiana_light_oil',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'BRENT',
     decimals: 2,
   },
   {
@@ -327,8 +212,8 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'دلار (هر اونس)',
     category: 'commodity',
     quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'ons',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'XAU',
     decimals: 2,
   },
   {
@@ -337,102 +222,22 @@ export const ASSETS: AssetDefinition[] = [
     unitFa: 'دلار (هر اونس)',
     category: 'commodity',
     quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'silver',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'XAG',
     decimals: 2,
   },
   {
     id: 'copper',
     labelFa: 'مس',
-    unitFa: 'دلار (هر پوند)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'basemetal-copper',
-    decimals: 3,
-  },
-  {
-    id: 'platinum',
-    labelFa: 'پلاتین',
     unitFa: 'دلار (هر اونس)',
     category: 'commodity',
     quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'platinum',
-    decimals: 2,
-  },
-  {
-    id: 'palladium',
-    labelFa: 'پالادیوم',
-    unitFa: 'دلار (هر اونس)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'palladium',
-    decimals: 2,
-  },
-  {
-    id: 'aluminum',
-    labelFa: 'آلومینیوم',
-    unitFa: 'دلار (هر تن)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'basemetal-aluminum',
-    decimals: 2,
-  },
-  {
-    id: 'zinc',
-    labelFa: 'روی',
-    unitFa: 'دلار (هر تن)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'basemetal-zinc',
-    decimals: 2,
-  },
-  {
-    id: 'nickel',
-    labelFa: 'نیکل',
-    unitFa: 'دلار (هر تن)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'basemetal-nickel',
-    decimals: 2,
-  },
-  {
-    id: 'lead',
-    labelFa: 'سرب',
-    unitFa: 'دلار (هر تن)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'basemetal-lead',
-    decimals: 2,
-  },
-  {
-    id: 'tin',
-    labelFa: 'قلع',
-    unitFa: 'دلار (هر تن)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'basemetal-tin',
-    decimals: 2,
-  },
-  {
-    id: 'natural-gas',
-    labelFa: 'گاز طبیعی',
-    unitFa: 'دلار (هر MMBtu)',
-    category: 'commodity',
-    quoteCurrency: 'USD',
-    provider: 'tgju',
-    tgjuKey: 'energy_natural_gas',
+    provider: 'takhminzan',
+    takhminzanSymbol: 'COPPER_OZ',
     decimals: 3,
   },
 
-  // ---------- رمزارزها (ده ارز برتر) ----------
+  // ---------- رمزارزها (ده ارز برتر — CoinGecko) ----------
   {
     id: 'btc',
     labelFa: 'بیت‌کوین',

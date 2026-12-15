@@ -34,6 +34,20 @@ describe('buildQuote', () => {
     expect(quote.unitFa).toBe('تومان');
   });
 
+  it('با rateUnit: toman قیمت تومانی را بدون تبدیل نگه می‌دارد', () => {
+    const quote = buildQuote({
+      asset: usd,
+      price: 286_600,
+      changeAmount: 800,
+      changePercent: 0.28,
+      sourceName: 'تخمین‌زن',
+      rateUnit: 'toman',
+    });
+
+    expect(quote.price).toBe(286_600);
+    expect(quote.changeAmount).toBe(800);
+  });
+
   it('دارایی دلاری را بدون تغییر نگه می‌دارد', () => {
     const quote = buildQuote({
       asset: btc,

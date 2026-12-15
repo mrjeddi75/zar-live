@@ -31,7 +31,7 @@ export function filterQuotes(quotes: Quote[], query: string): Quote[] {
 
 /**
  * مرتب‌سازی نرخ‌ها.
- * دارایی‌های بدون درصد تغییر (مثل سکه پارسیان) همیشه در انتها می‌مانند.
+ * دارایی‌های بدون درصد تغییر همیشه در انتها می‌مانند.
  */
 export function sortQuotes(quotes: Quote[], mode: SortMode): Quote[] {
   if (mode === 'default') return quotes;

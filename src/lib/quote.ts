@@ -1,9 +1,10 @@
 import type { AssetDefinition, Quote } from './types';
 
 /**
- * TGJU همه نرخ‌های ایران (ارز، طلا، سکه) را به **ریال** منتشر می‌کند،
+ * TGJU همه نرخ‌های ایران (ارز، طلا، سکه) را به **ریال** منتشر می‌کرد،
  * اما رابط کاربری «تومان» نشان می‌دهد؛ پس هر مقدار ریالی باید پیش از نمایش
- * تقسیم بر ۱۰ شود.
+ * تقسیم بر ۱۰ شود. منابعی مثل تخمین‌زن که از ابتدا تومانی می‌دهند، با
+ * rateUnit: 'toman' بدون تبدیل رد می‌شوند.
  */
 export const RIAL_PER_TOMAN = 10;
 
@@ -15,13 +16,15 @@ export function tomanFromRial(value: number | null | undefined): number | null {
 
 export interface QuoteInput {
   asset: AssetDefinition;
-  /** قیمت خام همان‌طور که منبع داده است (برای دارایی‌های ایرانی: ریال) */
+  /** قیمت خام همان‌طور که منبع داده است */
   price: number;
   changePercent?: number | null;
-  /** مقدار تغییر خام منبع (برای دارایی‌های ایرانی: ریال) */
+  /** مقدار تغییر خام منبع */
   changeAmount?: number | null;
   updatedAt?: string | null;
   sourceName: string;
+  /** واحد قیمت خام برای دارایی‌های تومانی: ریال (پیش‌فرض) یا تومان */
+  rateUnit?: 'rial' | 'toman';
 }
 
 /**
@@ -30,7 +33,8 @@ export interface QuoteInput {
  */
 export function buildQuote(input: QuoteInput): Quote {
   const { asset } = input;
-  const isRial = asset.quoteCurrency === 'IRT';
+  const isTomanQuote = asset.quoteCurrency === 'IRT';
+  const fromRial = isTomanQuote && (input.rateUnit ?? 'rial') === 'rial';
   const changeAmount = input.changeAmount ?? null;
 
   return {
@@ -38,11 +42,11 @@ export function buildQuote(input: QuoteInput): Quote {
     labelFa: asset.labelFa,
     unitFa: asset.unitFa,
     category: asset.category,
-    price: isRial ? input.price / RIAL_PER_TOMAN : input.price,
+    price: fromRial ? input.price / RIAL_PER_TOMAN : input.price,
     quoteCurrency: asset.quoteCurrency,
     decimals: asset.decimals,
     changePercent: input.changePercent ?? null,
-    changeAmount: isRial ? tomanFromRial(changeAmount) : changeAmount,
+    changeAmount: fromRial ? tomanFromRial(changeAmount) : changeAmount,
     updatedAt: input.updatedAt ?? null,
     sourceName: input.sourceName,
   };

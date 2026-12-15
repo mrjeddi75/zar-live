@@ -4,45 +4,30 @@ import { ASSETS, CATEGORY_ORDER, assetsOfProvider } from '@/lib/config';
 const byCategory = (category: string) => ASSETS.filter((asset) => asset.category === category);
 
 describe('فهرست دارایی‌ها', () => {
-  it('۱۲ ارز دارد: دلار و یورو + ۱۰ ارز پرطرفدار دیگر', () => {
+  it('۳ ارز را دارد که تخمین‌زن پوشش می‌دهد', () => {
     const currencies = byCategory('currency');
-    expect(currencies).toHaveLength(12);
-    expect(currencies.map((asset) => asset.id)).toEqual([
-      'usd',
-      'eur',
-      'aed',
-      'try',
-      'gbp',
-      'cad',
-      'aud',
-      'jpy',
-      'cny',
-      'rub',
-      'chf',
-      'sar',
-    ]);
-  });
-
-  it('ین ژاپن به ازای هر ۱۰۰ ین نمایش داده می‌شود', () => {
-    const jpy = ASSETS.find((asset) => asset.id === 'jpy');
-    expect(jpy?.unitFa).toContain('۱۰۰');
+    expect(currencies).toHaveLength(3);
+    expect(currencies.map((asset) => asset.id)).toEqual(['usd', 'eur', 'aed']);
   });
 
   it('طلای ۲۴ عیار و سکه ۱ گرمی پارسیان را دارد', () => {
     const ids = byCategory('gold').map((asset) => asset.id);
+    expect(byCategory('gold')).toHaveLength(8);
     expect(ids).toContain('gold-24');
     expect(ids).toContain('parsian-1g');
   });
 
-  it('در بازار جهانی نقره و مس به‌همراه دست‌کم ۱۰ کالای دیگر هست', () => {
+  it('در بازار جهانی نفت برنت و انس‌ها و مس را دارد', () => {
     const commodities = byCategory('commodity');
     const ids = commodities.map((asset) => asset.id);
+    expect(ids).toContain('oil-brent');
+    expect(ids).toContain('gold-ounce');
     expect(ids).toContain('silver-ounce');
     expect(ids).toContain('copper');
-    expect(commodities.length).toBeGreaterThanOrEqual(12);
+    expect(commodities).toHaveLength(4);
   });
 
-  it('ده رمزارز برتر را پوشش می‌دهد', () => {
+  it('ده رمزارز برتر را از CoinGecko پوشش می‌دهد', () => {
     const crypto = byCategory('crypto');
     expect(crypto).toHaveLength(10);
     expect(crypto.map((asset) => asset.coingeckoId)).toEqual([
@@ -63,10 +48,10 @@ describe('فهرست دارایی‌ها', () => {
     const ids = ASSETS.map((asset) => asset.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const asset of ASSETS) {
-      if (asset.provider === 'tgju') expect(asset.tgjuKey).toBeTruthy();
-      if (asset.provider === 'tgju-parsian') expect(asset.parsianName).toBeTruthy();
+      if (asset.provider === 'takhminzan') expect(asset.takhminzanSymbol).toBeTruthy();
       if (asset.provider === 'coingecko') expect(asset.coingeckoId).toBeTruthy();
     }
+    expect(assetsOfProvider('takhminzan')).toHaveLength(15);
     expect(assetsOfProvider('coingecko')).toHaveLength(10);
     expect(CATEGORY_ORDER).toEqual(['currency', 'gold', 'commodity', 'crypto']);
   });

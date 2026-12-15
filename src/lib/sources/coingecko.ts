@@ -2,8 +2,7 @@ import { COINGECKO_SOURCE, type CoinGeckoSourceConfig } from '../config';
 import { DataSourceError, isAbortError } from '../errors';
 import { toNumber } from '../parse';
 import { buildQuote } from '../quote';
-import type { AssetDefinition, Quote } from '../types';
-import type { FetchLike } from './tgju';
+import type { AssetDefinition, FetchLike, Quote } from '../types';
 
 /** پاسخ endpoint ساده قیمت CoinGecko */
 export type CoinGeckoResponse = Record<

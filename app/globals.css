@@ -113,6 +113,7 @@ body {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(900px 500px at 88% -12%, var(--bg-glow-1), transparent 62%),
     radial-gradient(760px 420px at 6% -6%, var(--bg-glow-2), transparent 60%),
@@ -128,6 +129,18 @@ body {
 
 a {
   color: inherit;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* حذف تأخیر لمس و سایه آبی پیش‌فرض روی موبایل */
+button,
+a,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -231,6 +244,10 @@ a {
   text-decoration: none;
   transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease,
     opacity 0.18s ease;
+}
+
+.btn__icon {
+  flex: 0 0 auto;
 }
 
 .btn:active:not(:disabled) {
@@ -852,28 +869,80 @@ a {
   text-decoration: underline;
 }
 
+/* ---------- پنجره نصب برنامه ---------- */
+.install-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 7, 18, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.install-sheet__card {
+  width: min(420px, 100%);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.install-sheet__title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.install-sheet__text {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.9;
+}
+
+.install-sheet__steps {
+  margin: 0 0 16px;
+  padding-inline-start: 20px;
+  color: var(--muted-strong);
+  font-size: 0.86rem;
+  line-height: 2;
+}
+
+.install-sheet__close {
+  width: 100%;
+}
+
 /* ---------- موبایل ---------- */
 @media (max-width: 700px) {
   :root {
     --topbar-offset: 0px;
     --radius-lg: 14px;
+    /* حاشیه کناری امن برای گوشی‌های دارای بریدگی */
+    --page-pad: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 
   body {
     font-size: 15px;
+    /* پس‌زمینه ثابت روی موبایل هنگام اسکرول کند می‌شود */
+    background-attachment: scroll;
   }
 
   .page {
-    padding: 0 10px max(36px, env(safe-area-inset-bottom));
+    padding: 0 var(--page-pad) max(36px, env(safe-area-inset-bottom));
   }
 
   .topbar {
-    margin: 0 -10px;
-    padding: 9px 10px;
+    margin: 0 calc(-1 * var(--page-pad));
+    padding: max(9px, env(safe-area-inset-top)) var(--page-pad) 9px;
     border-radius: 0 0 14px 14px;
     border-inline: 0;
     border-top: 0;
     gap: 8px;
+    /* شفافیت و بلور روی موبایل هزینه رسم دارد؛ پس‌زمینه یکدست سبک‌تر است */
+    background: var(--surface);
+    backdrop-filter: none;
   }
 
   .logo {
@@ -923,10 +992,11 @@ a {
   }
 
   .cat-nav {
-    margin: 0 -10px;
-    padding: 8px 10px 7px;
+    margin: 0 calc(-1 * var(--page-pad));
+    padding: 8px var(--page-pad) 7px;
     top: var(--topbar-height);
     background: linear-gradient(var(--bg) 84%, transparent);
+    overscroll-behavior-x: contain;
   }
 
   .chip {
@@ -964,6 +1034,7 @@ a {
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
+    overscroll-behavior-x: contain;
   }
 
   .controls__sorts::-webkit-scrollbar {
@@ -1068,6 +1139,18 @@ a {
   .footer {
     font-size: 0.8rem;
   }
+
+  /* پنجره نصب در موبایل از پایین صفحه باز می‌شود */
+  .install-sheet {
+    place-items: end center;
+    padding: 0;
+  }
+
+  .install-sheet__card {
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 18px var(--page-pad) max(18px, env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-width: 360px) {
@@ -1077,6 +1160,30 @@ a {
 
   .topbar__subtitle {
     display: none;
+  }
+
+  /* در صفحه‌های باریک دکمه بروزرسانی فقط آیکن می‌شود تا هدر جا شود */
+  .topbar__actions .btn--primary {
+    width: 44px;
+    padding: 0;
+  }
+
+  .topbar__actions .btn__label {
+    display: none;
+  }
+}
+
+/* دستگاه‌های لمسی افکت hover ندارند؛ تغییر کارت را خاموش کن */
+@media (hover: none) {
+  .asset-card:hover {
+    transform: none;
+    box-shadow: var(--shadow-1);
+  }
+
+  .icon-btn:hover {
+    color: var(--muted-strong);
+    background: transparent;
+    border-color: var(--border-strong);
   }
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/vazirmatn';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import './globals.css';
 
 const TITLE = 'بازار امروز — نرخ لحظه‌ای بازارهای مالی';
@@ -28,6 +29,12 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   applicationName: 'بازار امروز',
+  manifest: `${basePath}/manifest.json`,
+  appleWebApp: {
+    capable: true,
+    title: 'بازار امروز',
+    statusBarStyle: 'default',
+  },
   robots: { index: true, follow: true },
   alternates: { canonical: `${siteUrl}/` },
   openGraph: {
@@ -69,7 +76,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorkerRegister />
+      </body>
     </html>
   );
 }

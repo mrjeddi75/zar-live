@@ -6,6 +6,7 @@ import { CategoryNav } from '@/components/CategoryNav';
 import { CategorySection } from '@/components/CategorySection';
 import { DashboardControls } from '@/components/DashboardControls';
 import { ErrorBox } from '@/components/ErrorBox';
+import { InstallButton } from '@/components/InstallButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useMarketData } from '@/hooks/useMarketData';
@@ -109,16 +110,39 @@ export default function HomePage() {
             ) : null}
           </Link>
 
+          <InstallButton />
+
           <ThemeToggle />
 
-          <button type="button" className="btn btn--primary" onClick={refresh} disabled={refreshing}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={refresh}
+            disabled={refreshing}
+            aria-label="بروزرسانی نرخ‌ها"
+          >
             {refreshing ? (
-              <>
-                <span className="spinner" aria-hidden="true" /> بروزرسانی…
-              </>
+              <span className="spinner" aria-hidden="true" />
             ) : (
-              'بروزرسانی'
+              <svg
+                className="btn__icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M20 11.5a8 8 0 1 0-2.3 5.6M20 5.5v6h-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             )}
+            <span className="btn__label">{refreshing ? 'بروزرسانی…' : 'بروزرسانی'}</span>
           </button>
         </div>
       </header>

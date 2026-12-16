@@ -1,39 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TAKHMINZAN_SOURCE } from '@/lib/config';
+import { ESTJT_SOURCE, TGJU_SOURCE } from '@/lib/config';
 import { initialResults, loadMarketData, providersForCategory } from '@/lib/market-data';
 
-const takhminzanPayload = {
-  USD: {
-    symbol: 'USD',
-    close: '286600',
-    closeChgPer: 0.28,
-    changeReferencePrice: '285800',
-    lastTradeDate: '2026/12/15',
-    lastTradeTime: '14:53:12',
+const estjtPayload = {
+  success: true,
+  data: {
+    date: '2026-12-15 12:20:03',
+    GOLD: { value: 3700, compare_value: 9.48, compare_percent: 0.26 },
+    IRG18: { value: 24747300, compare_value: -38345.8, compare_percent: 0.15 },
+    IRCNEW: { value: 250200000, compare_value: 967283.07, compare_percent: 0.39 },
+    IRCGRAM: { value: 0, compare_value: 0, compare_percent: 0 },
   },
-  EUR: {
-    symbol: 'EUR',
-    close: '309240',
-    closeChgPer: 0,
-    changeReferencePrice: '309240',
-    lastTradeDate: '2026/12/15',
-    lastTradeTime: '14:53:12',
-  },
-  Gold18: {
-    symbol: 'Gold18',
-    close: '24782000',
-    closeChgPer: 2.52,
-    changeReferencePrice: '24172000',
-    lastTradeDate: '2026/12/15',
-    lastTradeTime: '14:53:12',
-  },
-  BRENT: {
-    symbol: 'BRENT',
-    close: '83.76',
-    closeChgPer: -1.39,
-    changeReferencePrice: '84.94',
-    lastTradeDate: '2026/12/15',
-    lastTradeTime: '14:52:25',
+};
+
+const tgjuPayload = {
+  current: {
+    price_dollar_rl: { p: '2,849,800', d: '2,300', dp: 0.08, ts: '2026-12-15 15:51:05' },
+    price_eur: { p: '3,073,700', d: '8,300', dp: 0.27, ts: '2026-12-15 15:51:08' },
+    oil_brent: { p: '84.02', d: '0.9', dp: 1.09, ts: '2026-12-15 15:50:47' },
+    silver: { p: '42.68', d: '0.74', dp: 1.76, ts: '2026-12-15 15:50:40' },
+    'basemetal-copper': { p: '5.2169', d: '0.025', dp: 0.49, ts: '2026-12-15 15:49:30' },
   },
 };
 
@@ -43,12 +29,21 @@ const cryptoPayload = {
 };
 
 /** یک fetch قلابی که پاسخ هر منبع را از روی URL انتخاب می‌کند */
-function makeFetch(handlers: { takhminzan?: () => Promise<Response>; coingecko?: () => Promise<Response> }) {
+function makeFetch(handlers: {
+  estjt?: () => Promise<Response>;
+  tgju?: () => Promise<Response>;
+  coingecko?: () => Promise<Response>;
+}) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes('takhminzan')) {
-      if (!handlers.takhminzan) throw new Error('takhminzan not mocked');
-      return handlers.takhminzan();
+    // آدرس estjt داخل واسط CORS کدگذاری شده است
+    if (url.includes('allorigins') || url.includes('estjt')) {
+      if (!handlers.estjt) throw new Error('estjt not mocked');
+      return handlers.estjt();
+    }
+    if (url.includes('tgju')) {
+      if (!handlers.tgju) throw new Error('tgju not mocked');
+      return handlers.tgju();
     }
     if (url.includes('coingecko')) {
       if (!handlers.coingecko) throw new Error('coingecko not mocked');
@@ -61,59 +56,92 @@ function makeFetch(handlers: { takhminzan?: () => Promise<Response>; coingecko?:
 const okJson = (payload: unknown) => () =>
   Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }));
 
+const healthy = () =>
+  makeFetch({
+    estjt: okJson(estjtPayload),
+    tgju: okJson(tgjuPayload),
+    coingecko: okJson(cryptoPayload),
+  });
+
 describe('providersForCategory', () => {
   it('هر بخش را به منبع درست نسبت می‌دهد', () => {
-    expect(providersForCategory('currency')).toEqual(['takhminzan']);
-    expect(providersForCategory('gold')).toEqual(['takhminzan']);
-    expect(providersForCategory('commodity')).toEqual(['takhminzan']);
+    expect(providersForCategory('currency')).toEqual(['tgju']);
+    expect(providersForCategory('gold')).toEqual(['estjt']);
+    expect(providersForCategory('commodity')).toEqual(['estjt', 'tgju']);
     expect(providersForCategory('crypto')).toEqual(['coingecko']);
   });
 });
 
 describe('loadMarketData', () => {
   it('وقتی همه منابع سالم‌اند، هر چهار بخش نرخ دارند', async () => {
-    const outcome = await loadMarketData({
-      fetchImpl: makeFetch({ takhminzan: okJson(takhminzanPayload), coingecko: okJson(cryptoPayload) }),
-    });
+    const outcome = await loadMarketData({ fetchImpl: healthy() });
 
     expect(outcome.results).toHaveLength(4);
     expect(outcome.results.every((result) => result.error === null)).toBe(true);
     expect(outcome.results.find((r) => r.category === 'currency')?.quotes).toHaveLength(2);
+    expect(outcome.results.find((r) => r.category === 'gold')?.quotes).toHaveLength(2);
+    expect(outcome.results.find((r) => r.category === 'commodity')?.quotes).toHaveLength(4);
     expect(outcome.results.find((r) => r.category === 'crypto')?.quotes).toHaveLength(2);
     expect(outcome.fetchedAt).not.toBeNull();
   });
 
-  it('نرخ دلار تومانی تخمین‌زن را بدون تقسیم نمایش می‌دهد', async () => {
-    const outcome = await loadMarketData({
-      fetchImpl: makeFetch({ takhminzan: okJson(takhminzanPayload), coingecko: okJson(cryptoPayload) }),
-    });
-    const usd = outcome.results
-      .find((result) => result.category === 'currency')
-      ?.quotes.find((quote) => quote.id === 'usd');
-    expect(usd?.price).toBe(286_600);
+  it('دلار TGJU را از ریال به تومان تبدیل می‌کند و طلای estjt تومانی را بدون تقسیم نگه می‌دارد', async () => {
+    const outcome = await loadMarketData({ fetchImpl: healthy() });
+    const byCategory = Object.fromEntries(outcome.results.map((r) => [r.category, r]));
+
+    const usd = byCategory.currency.quotes.find((quote) => quote.id === 'usd');
+    expect(usd?.price).toBe(284_980);
+
+    const gold18 = byCategory.gold.quotes.find((quote) => quote.id === 'gold-18');
+    expect(gold18?.price).toBe(24_747_300);
+
+    const ounce = byCategory.commodity.quotes.find((quote) => quote.id === 'gold-ounce');
+    expect(ounce?.price).toBeCloseTo(3700);
   });
 
-  it('خطای منبع ایرانی فقط سه بخش خودش را خطادار می‌کند و رمزارز سالم می‌ماند', async () => {
+  it('خطای estjt فقط بخش طلا را خطادار می‌کند و بقیه سالم می‌مانند', async () => {
     const outcome = await loadMarketData({
       fetchImpl: makeFetch({
-        takhminzan: () => Promise.resolve(new Response('down', { status: 500 })),
+        estjt: () => Promise.resolve(new Response('down', { status: 500 })),
+        tgju: okJson(tgjuPayload),
+        coingecko: okJson(cryptoPayload),
+      }),
+    });
+
+    const byCategory = Object.fromEntries(outcome.results.map((r) => [r.category, r]));
+    expect(byCategory.gold.error).toBeTruthy();
+    expect(byCategory.gold.quotes).toHaveLength(0);
+    // بازار جهانی هنوز نرخ‌های TGJU را دارد
+    expect(byCategory.commodity.error).toBeNull();
+    expect(byCategory.commodity.quotes).toHaveLength(3);
+    expect(byCategory.currency.error).toBeNull();
+    expect(byCategory.crypto.error).toBeNull();
+    expect(outcome.fetchedAt).not.toBeNull();
+  });
+
+  it('خطای TGJU فقط بخش ارز را خطادار می‌کند و طلا و انس سالم می‌مانند', async () => {
+    const outcome = await loadMarketData({
+      fetchImpl: makeFetch({
+        estjt: okJson(estjtPayload),
+        tgju: () => Promise.resolve(new Response('down', { status: 503 })),
         coingecko: okJson(cryptoPayload),
       }),
     });
 
     const byCategory = Object.fromEntries(outcome.results.map((r) => [r.category, r]));
     expect(byCategory.currency.error).toBeTruthy();
-    expect(byCategory.gold.error).toBeTruthy();
-    expect(byCategory.commodity.error).toBeTruthy();
-    expect(byCategory.crypto.error).toBeNull();
-    expect(byCategory.crypto.quotes).toHaveLength(2);
-    expect(outcome.fetchedAt).not.toBeNull();
+    expect(byCategory.gold.error).toBeNull();
+    expect(byCategory.gold.quotes).toHaveLength(2);
+    // بازار جهانی فقط انس را از estjt دارد
+    expect(byCategory.commodity.error).toBeNull();
+    expect(byCategory.commodity.quotes.map((quote) => quote.id)).toEqual(['gold-ounce']);
   });
 
   it('خطای رمزارز بقیه بخش‌ها را از کار نمی‌اندازد', async () => {
     const outcome = await loadMarketData({
       fetchImpl: makeFetch({
-        takhminzan: okJson(takhminzanPayload),
+        estjt: okJson(estjtPayload),
+        tgju: okJson(tgjuPayload),
         coingecko: () => Promise.resolve(new Response('{}', { status: 429 })),
       }),
     });
@@ -127,7 +155,8 @@ describe('loadMarketData', () => {
   it('پیام خطا فارسی و قابل نمایش به کاربر است', async () => {
     const outcome = await loadMarketData({
       fetchImpl: makeFetch({
-        takhminzan: () => Promise.reject(new TypeError('Failed to fetch')),
+        estjt: () => Promise.reject(new TypeError('Failed to fetch')),
+        tgju: () => Promise.reject(new TypeError('Failed to fetch')),
         coingecko: () => Promise.reject(new TypeError('Failed to fetch')),
       }),
     });
@@ -140,11 +169,10 @@ describe('loadMarketData', () => {
   });
 
   it('نام منبع پیکربندی‌شده را در نتایج بخش‌هایش برمی‌گرداند', async () => {
-    const outcome = await loadMarketData({
-      fetchImpl: makeFetch({ takhminzan: okJson(takhminzanPayload), coingecko: okJson(cryptoPayload) }),
-    });
-    const currency = outcome.results.find((r) => r.category === 'currency');
-    expect(currency?.sourceName).toBe(TAKHMINZAN_SOURCE.name);
+    const outcome = await loadMarketData({ fetchImpl: healthy() });
+    const byCategory = Object.fromEntries(outcome.results.map((r) => [r.category, r]));
+    expect(byCategory.currency.sourceName).toBe(TGJU_SOURCE.name);
+    expect(byCategory.gold.sourceName).toBe(ESTJT_SOURCE.name);
   });
 });
 

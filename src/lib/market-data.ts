@@ -1,8 +1,22 @@
-import { ASSETS, CATEGORY_ORDER, COINGECKO_SOURCE, TAKHMINZAN_SOURCE } from './config';
+import {
+  ASSETS,
+  CATEGORY_ORDER,
+  COINGECKO_SOURCE,
+  ESTJT_SOURCE,
+  TGJU_SOURCE,
+} from './config';
 import { logSourceError, userMessageFor } from './errors';
 import { fetchCoinGecko, mapCoinGeckoResponse } from './sources/coingecko';
-import { fetchTakhminzan, mapTakhminzan } from './sources/takhminzan';
-import type { AssetDefinition, Category, CategoryResult, FetchLike, ProviderId, Quote } from './types';
+import { fetchEstjt, mapEstjt } from './sources/estjt';
+import { fetchTgjuSnapshot, mapTgjuSnapshot } from './sources/tgju';
+import type {
+  AssetDefinition,
+  Category,
+  CategoryResult,
+  FetchLike,
+  ProviderId,
+  Quote,
+} from './types';
 
 export interface LoadOptions {
   /** برای تست، fetch قابل تزریق است */
@@ -23,11 +37,12 @@ interface ProviderOutcome {
   error: string | null;
 }
 
-export const PROVIDERS: ProviderId[] = ['takhminzan', 'coingecko'];
+export const PROVIDERS: ProviderId[] = ['estjt', 'tgju', 'coingecko'];
 
 export function providerName(provider: ProviderId): string {
   if (provider === 'coingecko') return COINGECKO_SOURCE.name;
-  return TAKHMINZAN_SOURCE.name;
+  if (provider === 'estjt') return ESTJT_SOURCE.name;
+  return TGJU_SOURCE.name;
 }
 
 /** کدام منابع برای یک بخش داده می‌دهند */
@@ -57,10 +72,18 @@ async function loadProvider(
         error: null,
       };
     }
-    const payload = await fetchTakhminzan(fetchImpl, signal, TAKHMINZAN_SOURCE);
+    if (provider === 'tgju') {
+      const snapshot = await fetchTgjuSnapshot(fetchImpl, signal, TGJU_SOURCE);
+      return {
+        name: TGJU_SOURCE.name,
+        quotes: mapTgjuSnapshot(snapshot, assets, TGJU_SOURCE.name),
+        error: null,
+      };
+    }
+    const payload = await fetchEstjt(fetchImpl, signal, ESTJT_SOURCE);
     return {
-      name: TAKHMINZAN_SOURCE.name,
-      quotes: mapTakhminzan(payload, assets, TAKHMINZAN_SOURCE.name),
+      name: ESTJT_SOURCE.name,
+      quotes: mapEstjt(payload, assets, ESTJT_SOURCE.name),
       error: null,
     };
   } catch (error) {
@@ -74,8 +97,8 @@ async function loadProvider(
  * بارگذاری همه دسته‌ها.
  *
  * هر منبع مستقل فراخوانی می‌شود، پس خطای یک منبع فقط نرخ‌های همان منبع را حذف
- * می‌کند؛ بقیه بخش‌ها سالم می‌مانند. مثلاً اگر تخمین‌زن قطع شود، بخش‌های «ارز»،
- * «طلا و سکه» و «بازار جهانی» خطا نشان می‌دهند و رمزارزها (CoinGecko) دست‌نخورده‌اند.
+ * می‌کند؛ بقیه بخش‌ها سالم می‌مانند. مثلاً اگر estjt قطع شود، «طلا و سکه»
+ * خطا نشان می‌دهد ولی ارزها (TGJU) و رمزارزها (CoinGecko) سالم‌اند.
  */
 export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOutcome> {
   const assets = options.assets ?? ASSETS;
@@ -114,8 +137,7 @@ export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOut
       quotes,
       error,
       sourceName:
-        failures[0]?.name ??
-        providerName(providersForCategory(category, assets)[0] ?? 'takhminzan'),
+        failures[0]?.name ?? providerName(providersForCategory(category, assets)[0] ?? 'tgju'),
     };
   });
 

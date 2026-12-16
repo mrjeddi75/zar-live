@@ -40,7 +40,7 @@ describe('buildQuote', () => {
       price: 286_600,
       changeAmount: 800,
       changePercent: 0.28,
-      sourceName: 'تخمین‌زن',
+      sourceName: 'تابلو طلای اتحادیه تهران',
       rateUnit: 'toman',
     });
 

@@ -4,27 +4,64 @@ import { ASSETS, CATEGORY_ORDER, assetsOfProvider } from '@/lib/config';
 const byCategory = (category: string) => ASSETS.filter((asset) => asset.category === category);
 
 describe('فهرست دارایی‌ها', () => {
-  it('۳ ارز را دارد که تخمین‌زن پوشش می‌دهد', () => {
+  it('۱۳ ارز اصلی را از TGJU پوشش می‌دهد', () => {
     const currencies = byCategory('currency');
-    expect(currencies).toHaveLength(3);
-    expect(currencies.map((asset) => asset.id)).toEqual(['usd', 'eur', 'aed']);
+    expect(currencies).toHaveLength(13);
+    expect(currencies.map((asset) => asset.id)).toEqual([
+      'usd',
+      'eur',
+      'aed',
+      'try',
+      'gbp',
+      'cad',
+      'aud',
+      'jpy',
+      'cny',
+      'rub',
+      'chf',
+      'sar',
+      'iqd',
+    ]);
+    expect(currencies.every((asset) => asset.provider === 'tgju')).toBe(true);
   });
 
-  it('طلای ۲۴ عیار و سکه ۱ گرمی پارسیان را دارد', () => {
-    const ids = byCategory('gold').map((asset) => asset.id);
-    expect(byCategory('gold')).toHaveLength(8);
-    expect(ids).toContain('gold-24');
-    expect(ids).toContain('parsian-1g');
+  it('همه نرخ‌های طلا و سکه estjt را دارد', () => {
+    const gold = byCategory('gold');
+    expect(gold).toHaveLength(8);
+    expect(gold.map((asset) => asset.id)).toEqual([
+      'gold-18',
+      'gold-24',
+      'mesghal',
+      'sekke-emami',
+      'sekke-bahar',
+      'sekke-nim',
+      'sekke-rob',
+      'sekke-gerami',
+    ]);
+    expect(gold.every((asset) => asset.provider === 'estjt')).toBe(true);
+    expect(gold.map((asset) => asset.estjtField)).toEqual([
+      'IRG18',
+      'IRG24',
+      'IRG17',
+      'IRCNEW',
+      'IRCOLD',
+      'IRC2',
+      'IRC4',
+      'IRCGRAM',
+    ]);
   });
 
-  it('در بازار جهانی نفت برنت و انس‌ها و مس را دارد', () => {
+  it('در بازار جهانی انس از estjt و نفت، نقره و مس را از TGJU دارد', () => {
     const commodities = byCategory('commodity');
-    const ids = commodities.map((asset) => asset.id);
-    expect(ids).toContain('oil-brent');
-    expect(ids).toContain('gold-ounce');
-    expect(ids).toContain('silver-ounce');
-    expect(ids).toContain('copper');
     expect(commodities).toHaveLength(4);
+    expect(commodities.map((asset) => asset.id)).toEqual([
+      'gold-ounce',
+      'oil-brent',
+      'silver-ounce',
+      'copper',
+    ]);
+    expect(commodities.find((asset) => asset.id === 'gold-ounce')?.provider).toBe('estjt');
+    expect(commodities.find((asset) => asset.id === 'gold-ounce')?.estjtField).toBe('GOLD');
   });
 
   it('ده رمزارز برتر را از CoinGecko پوشش می‌دهد', () => {
@@ -48,10 +85,12 @@ describe('فهرست دارایی‌ها', () => {
     const ids = ASSETS.map((asset) => asset.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const asset of ASSETS) {
-      if (asset.provider === 'takhminzan') expect(asset.takhminzanSymbol).toBeTruthy();
+      if (asset.provider === 'estjt') expect(asset.estjtField).toBeTruthy();
+      if (asset.provider === 'tgju') expect(asset.tgjuKey).toBeTruthy();
       if (asset.provider === 'coingecko') expect(asset.coingeckoId).toBeTruthy();
     }
-    expect(assetsOfProvider('takhminzan')).toHaveLength(15);
+    expect(assetsOfProvider('estjt')).toHaveLength(9);
+    expect(assetsOfProvider('tgju')).toHaveLength(16);
     expect(assetsOfProvider('coingecko')).toHaveLength(10);
     expect(CATEGORY_ORDER).toEqual(['currency', 'gold', 'commodity', 'crypto']);
   });

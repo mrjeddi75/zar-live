@@ -3,7 +3,7 @@
 export type Category = 'currency' | 'gold' | 'commodity' | 'crypto';
 
 /** شناسه منبع داده هر دارایی */
-export type ProviderId = 'takhminzan' | 'coingecko';
+export type ProviderId = 'estjt' | 'tgju' | 'coingecko';
 
 /** واحد پولی‌ای که نرخ با آن نمایش داده می‌شود */
 export type QuoteCurrency = 'IRT' | 'USD';
@@ -22,8 +22,10 @@ export interface AssetDefinition {
   quoteCurrency: QuoteCurrency;
   /** منبعی که این دارایی از آن خوانده می‌شود */
   provider: ProviderId;
-  /** نماد معادل در پاسخ JSON تخمین‌زن (اگر این دارایی از تخمین‌زن خوانده شود) */
-  takhminzanSymbol?: string;
+  /** نام فیلد معادل در پاسخ زنده تابلو طلای اتحادیه تهران (estjt) */
+  estjtField?: string;
+  /** کلید معادل در پاسخ JSON سایت TGJU */
+  tgjuKey?: string;
   /** شناسه معادل در CoinGecko (برای رمزارزها) */
   coingeckoId?: string;
   /** تعداد رقم اعشار پیشنهادی برای نمایش */

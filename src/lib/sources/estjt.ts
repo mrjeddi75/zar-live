@@ -38,35 +38,52 @@ export function parseEstjtTimestamp(value: string | null | undefined): string | 
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
-/** آدرس درخواست با یک پارامتر یکتا تا واسط CORS پاسخ کهنه برنگرداند */
+/** آدرس درخواست با یک پارامتر یکتا تا واسط‌ها پاسخ کهنه برنگردانند */
 export function buildEstjtTargetUrl(config: EstjtSourceConfig, nonce: number = Date.now()): string {
   const target = new URL(config.apiUrl);
   target.searchParams.set('_', String(nonce));
   return target.toString();
 }
 
-/** ساخت آدرس واسط CORS؛ {url} با آدرس کدگذاری‌شده estjt جایگزین می‌شود */
-export function buildEstjtRequestUrl(config: EstjtSourceConfig, nonce: number = Date.now()): string {
-  const target = buildEstjtTargetUrl(config, nonce);
-  if (!config.proxyUrl) return target;
-  return config.proxyUrl.replace('{url}', encodeURIComponent(target));
+/** جایگذاری آدرس estjt در قالب واسط CORS */
+export function applyEstjtProxyTemplate(template: string, targetUrl: string): string {
+  return template
+    .replace(/\{rawUrl\}/g, targetUrl)
+    .replace(/\{url\}/g, encodeURIComponent(targetUrl));
 }
 
-async function fetchJson(
+/**
+ * فهرست آدرس‌هایی که به ترتیب امتحان می‌شوند: واسط‌های CORS و در آخر
+ * درخواست مستقیم به estjt (که فقط اگر estjt هدر CORS بدهد از مرورگر کار می‌کند).
+ */
+export function buildEstjtRequestUrls(
+  config: EstjtSourceConfig,
+  nonce: number = Date.now(),
+): string[] {
+  const target = buildEstjtTargetUrl(config, nonce);
+  const proxyUrls = config.proxyUrls
+    .filter((template) => template.trim() !== '')
+    .map((template) => applyEstjtProxyTemplate(template, target));
+  return [...proxyUrls, target];
+}
+
+async function fetchText(
   fetchImpl: FetchLike,
   url: string,
   signal?: AbortSignal,
-): Promise<unknown> {
+): Promise<string> {
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json, text/plain;q=0.9, */*;q=0.8' },
       signal,
       cache: 'no-store',
     });
   } catch (error) {
-    if (isAbortError(error)) throw new DataSourceError('network', 'estjt: درخواست لغو شد');
+    if (isAbortError(error) || signal?.aborted) {
+      throw new DataSourceError('network', 'estjt: درخواست لغو شد');
+    }
     throw new DataSourceError('network', 'estjt: شبکه در دسترس نیست');
   }
 
@@ -75,17 +92,58 @@ async function fetchJson(
   }
 
   try {
-    return await response.json();
+    return await response.text();
   } catch {
-    throw new DataSourceError('parse', 'estjt: بدنه پاسخ JSON نبود');
+    throw new DataSourceError('parse', 'estjt: بدنه پاسخ قابل خواندن نبود');
   }
+}
+
+/** شکل‌های ممکن پاسخ واسط‌ها را به payload خام estjt تبدیل می‌کند */
+export function extractEstjtPayload(raw: unknown): EstjtPayload | null {
+  let value = raw;
+
+  // متن خام (پاسخ مستقیم estjt یا خروجی متنی r.jina.ai)
+  if (typeof value === 'string') {
+    const start = value.indexOf('{');
+    const end = value.lastIndexOf('}');
+    if (start < 0 || end <= start) return null;
+    try {
+      value = JSON.parse(value.slice(start, end + 1));
+    } catch {
+      return null;
+    }
+  }
+
+  if (!value || typeof value !== 'object') return null;
+
+  // پاسخ /get در allorigins: { contents: "<json string>", status: {...} }
+  if ('contents' in value) {
+    const contents = (value as { contents?: unknown }).contents;
+    if (typeof contents === 'string') {
+      try {
+        value = JSON.parse(contents);
+      } catch {
+        return null;
+      }
+    } else if (contents && typeof contents === 'object') {
+      value = contents;
+    } else {
+      return null;
+    }
+  }
+
+  const payload = value as EstjtPayload;
+  if (!payload || typeof payload !== 'object' || !payload.data || typeof payload.data !== 'object') {
+    return null;
+  }
+  return payload;
 }
 
 /**
  * دریافت داده زنده تابلو طلای اتحادیه تهران (estjt).
- * estjt هدر CORS ندارد؛ پس پاسخ از طریق config.proxyUrl (پیش‌فرض allorigins)
- * خوانده می‌شود و اگر واسط پاسخ JSON خام بدهد یا آن را در فیلد contents بپیچد،
- * هر دو شکل پذیرفته می‌شود.
+ * estjt هدر CORS ندارد؛ پس پاسخ به ترتیب از واسط‌های config.proxyUrls
+ * (پیش‌فرض: r.jina.ai و allorigins) خوانده می‌شود و اگر همه خطا دادند،
+ * درخواست مستقیم امتحان می‌شود.
  */
 export async function fetchEstjt(
   fetchImpl: FetchLike = fetch,
@@ -93,24 +151,34 @@ export async function fetchEstjt(
   config: EstjtSourceConfig = ESTJT_SOURCE,
   nonce: number = Date.now(),
 ): Promise<EstjtPayload> {
-  const url = buildEstjtRequestUrl(config, nonce);
-  let raw = await fetchJson(fetchImpl, url, signal);
+  const urls = buildEstjtRequestUrls(config, nonce);
+  let lastError: DataSourceError | null = null;
 
-  // پاسخ /get در allorigins: { contents: "<json string>", status: {...} }
-  if (raw && typeof raw === 'object' && 'contents' in raw) {
-    const contents = (raw as { contents?: unknown }).contents;
+  for (const url of urls) {
     try {
-      raw = typeof contents === 'string' ? JSON.parse(contents) : contents;
-    } catch {
-      throw new DataSourceError('parse', 'estjt: contents پاسخ قابل خواندن نبود');
+      const text = await fetchText(fetchImpl, url, signal);
+      let parsed: unknown = text;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        // متن ساده (مثل خروجی r.jina.ai)؛ extractEstjtPayload خودش JSON را جدا می‌کند
+      }
+      const payload = extractEstjtPayload(parsed);
+      if (!payload) {
+        throw new DataSourceError('parse', 'estjt: ساختار پاسخ غیرمنتظره بود');
+      }
+      return payload;
+    } catch (error) {
+      const dataError =
+        error instanceof DataSourceError
+          ? error
+          : new DataSourceError('network', 'estjt: شبکه در دسترس نیست');
+      if (dataError.message === 'estjt: درخواست لغو شد') throw dataError;
+      lastError = dataError;
     }
   }
 
-  const payload = raw as EstjtPayload;
-  if (!payload || typeof payload !== 'object' || !payload.data || typeof payload.data !== 'object') {
-    throw new DataSourceError('parse', 'estjt: ساختار پاسخ غیرمنتظره بود');
-  }
-  return payload;
+  throw lastError ?? new DataSourceError('network', 'estjt: شبکه در دسترس نیست');
 }
 
 /**

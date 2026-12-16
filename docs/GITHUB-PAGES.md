@@ -98,5 +98,5 @@ git push -f origin gh-pages
 | ۴۰۴ روی آدرس `/favorites/` | سرور آدرس‌های بدون اسلش را سرو می‌کند | مقدار `trailingSlash: true` در `next.config.mjs` را نگه دارید |
 | فایل‌های `_next` با خطای ۴۰۴ ولی مسیر درست است | نبود `.nojekyll` | فایل خالی `.nojekyll` را در ریشه خروجی بگذارید |
 | داده‌ها خالی و پیام «اتصال به منبع داده» | فیلترشکن/شبکه یا محدودیت سهمیه منبع | اتصال را بررسی کنید؛ برای CoinGecko کلید Demo در `.env.local` بگذارید |
-| بخش «طلا و سکه» خطا می‌دهد ولی ارزها سالم‌اند | واسط CORS پیش‌فرض (`api.allorigins.win`) پاسخ نداد | `NEXT_PUBLIC_ESTJT_PROXY_URL` را به واسط خودتان (مثلاً Cloudflare Worker) عوض کنید |
+| بخش «طلا و سکه» خطا می‌دهد ولی ارزها سالم‌اند | هر دو واسط CORS پیش‌فرض (`r.jina.ai` و `api.allorigins.win`) پاسخ ندادند | `NEXT_PUBLIC_ESTJT_PROXY_URL` را به واسط خودتان (مثلاً Cloudflare Worker) عوض کنید |
 | خطای Pages در Actions | Pages روی Actions فعال نشده | Settings → Pages → Source: GitHub Actions |

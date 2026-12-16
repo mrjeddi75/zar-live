@@ -13,10 +13,11 @@ export interface EstjtSourceConfig {
   /** آدرس داده زنده تابلو طلای اتحادیه تهران (طلا، سکه و انس جهانی) */
   apiUrl: string;
   /**
-   * قالب آدرس واسط CORS؛ {url} با آدرس کدگذاری‌شده estjt جایگزین می‌شود.
-   * خالی باشد → درخواست مستقیم به estjt (فقط اگر estjt هدر CORS بدهد کار می‌کند).
+   * قالب آدرس واسط‌های CORS به ترتیب امتحان؛ {url} با آدرس کدگذاری‌شده و
+   * {rawUrl} با آدرس خام estjt جایگزین می‌شود. اگر همه خطا بدهند، درخواست
+   * مستقیم به estjt فرستاده می‌شود. آرایه خالی → فقط درخواست مستقیم.
    */
-  proxyUrl: string;
+  proxyUrls: string[];
   categories: Category[];
 }
 
@@ -35,14 +36,31 @@ export interface CoinGeckoSourceConfig {
   categories: Category[];
 }
 
+/** واسط‌های پیش‌فرض CORS برای estjt؛ به همین ترتیب امتحان می‌شوند */
+export const ESTJT_DEFAULT_PROXY_URLS: string[] = [
+  'https://r.jina.ai/{rawUrl}',
+  'https://api.allorigins.win/get?url={url}',
+];
+
+/**
+ * فهرست واسط‌ها را از متغیر محیطی می‌خواند؛ چند آدرس را با کاما جدا کنید.
+ * undefined → واسط‌های پیش‌فرض؛ رشته خالی → بدون واسط و فقط درخواست مستقیم.
+ */
+export function parseEstjtProxyUrls(raw: string | undefined): string[] {
+  if (raw === undefined) return [...ESTJT_DEFAULT_PROXY_URLS];
+  return raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export const ESTJT_SOURCE: EstjtSourceConfig = {
   name: 'تابلو طلای اتحادیه تهران',
   apiUrl:
     process.env.NEXT_PUBLIC_ESTJT_API_URL ??
     'https://www.estjt.ir/wp-admin/admin-ajax.php?action=tablotala_timer',
-  // estjt هدر CORS ندارد؛ این واسط عمومی پاسخ را برای مرورگر قابل خواندن می‌کند
-  proxyUrl:
-    process.env.NEXT_PUBLIC_ESTJT_PROXY_URL ?? 'https://api.allorigins.win/get?url={url}',
+  // estjt هدر CORS ندارد؛ پاسخ از واسط‌های عمومی خوانده می‌شود
+  proxyUrls: parseEstjtProxyUrls(process.env.NEXT_PUBLIC_ESTJT_PROXY_URL),
   categories: ['gold', 'commodity'],
 };
 

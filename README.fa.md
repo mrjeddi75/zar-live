@@ -93,9 +93,10 @@ tests/                      تست‌های Vitest برای پارس، قالب�
 | طلا، سکه، انس جهانی | تابلو طلای اتحادیه تهران (`estjt.ir/tv/`) | `https://www.estjt.ir/wp-admin/admin-ajax.php?action=tablotala_timer` | **نه** |
 | ۱۰ رمزارز برتر | CoinGecko | `https://api.coingecko.com/api/v3/simple/price` | اختیاری (Demo key) |
 
-TGJU و CoinGecko هدر CORS دارند و مستقیم از مرورگر خوانده می‌شوند. estjt هدر CORS ندارد، پس پاسخ آن از
-طریق یک واسط CORS (پیش‌فرض `https://api.allorigins.win/get?url={url}`) خوانده می‌شود؛ با متغیر
-`NEXT_PUBLIC_ESTJT_PROXY_URL` می‌توانید واسط خودتان (مثلاً یک Cloudflare Worker) بگذارید. دارایی‌های نمایش‌داده‌شده:
+TGJU و CoinGecko هدر CORS دارند و مستقیم از مرورگر خوانده می‌شوند. estjt هدر CORS ندارد، پس پاسخ آن به ترتیب از
+واسط‌های CORS خوانده می‌شود (پیش‌فرض: اول `https://r.jina.ai/{rawUrl}` و بعد `https://api.allorigins.win/get?url={url}`)؛
+اگر همه خطا بدهند، درخواست مستقیم امتحان می‌شود. با متغیر `NEXT_PUBLIC_ESTJT_PROXY_URL` (چند آدرس با کاما) می‌توانید
+واسط خودتان (مثلاً یک Cloudflare Worker) را بگذارید. دارایی‌های نمایش‌داده‌شده:
 
 - **ارز (۱۳):** دلار آمریکا، یورو، درهم امارات، لیر ترکیه، پوند انگلیس، دلار کانادا، دلار استرالیا،
   ین ژاپن (هر ۱۰۰ ین)، یوان چین، روبل روسیه، فرانک سوئیس، ریال عربستان و دینار عراق
@@ -120,7 +121,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_REFRESH_INTERVAL_MS` | `60000` | بازه بروزرسانی خودکار (میلی‌ثانیه) |
 | `NEXT_PUBLIC_BASE_PATH` | خالی | پیشوند مسیر برای انتشار روی GitHub Pages (مثل `/my-repo`) |
 | `NEXT_PUBLIC_ESTJT_API_URL` | `https://www.estjt.ir/wp-admin/admin-ajax.php?action=tablotala_timer` | آدرس داده زنده تابلو طلای اتحادیه تهران |
-| `NEXT_PUBLIC_ESTJT_PROXY_URL` | `https://api.allorigins.win/get?url={url}` | واسط CORS برای estjt؛ `{url}` با آدرس کدگذاری‌شده جایگزین می‌شود (خالی = درخواست مستقیم) |
+| `NEXT_PUBLIC_ESTJT_PROXY_URL` | `https://r.jina.ai/{rawUrl},https://api.allorigins.win/get?url={url}` | واسط‌های CORS برای estjt به ترتیب امتحان؛ `{url}` آدرس کدگذاری‌شده و `{rawUrl}` آدرس خام است (خالی = درخواست مستقیم) |
 | `NEXT_PUBLIC_TGJU_SNAPSHOT_URL` | `https://call3.tgju.org/ajax.json` | آدرس JSON یکجای TGJU |
 | `NEXT_PUBLIC_COINGECKO_BASE_URL` | `https://api.coingecko.com/api/v3` | آدرس پایه CoinGecko |
 | `NEXT_PUBLIC_COINGECKO_DEMO_KEY` | خالی | کلید Demo رایگان CoinGecko |

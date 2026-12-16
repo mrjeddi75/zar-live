@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ASSETS, ESTJT_SOURCE } from '@/lib/config';
+import { ASSETS, ESTJT_SOURCE, parseEstjtProxyUrls } from '@/lib/config';
 import { DataSourceError } from '@/lib/errors';
 import {
-  buildEstjtRequestUrl,
+  buildEstjtRequestUrls,
+  extractEstjtPayload,
   fetchEstjt,
   mapEstjt,
   parseEstjtTimestamp,
@@ -30,6 +31,18 @@ const payload: EstjtPayload = {
 };
 
 const estjtAssets = ASSETS.filter((asset) => asset.provider === 'estjt');
+const directOnly = { ...ESTJT_SOURCE, proxyUrls: [] };
+
+describe('parseEstjtProxyUrls', () => {
+  it('پیش‌فرض دو واسط دارد و رشته خالی یعنی بدون واسط', () => {
+    expect(parseEstjtProxyUrls(undefined)).toHaveLength(2);
+    expect(parseEstjtProxyUrls('')).toEqual([]);
+    expect(parseEstjtProxyUrls('https://a.example/{url}, https://b.example/{rawUrl}')).toEqual([
+      'https://a.example/{url}',
+      'https://b.example/{rawUrl}',
+    ]);
+  });
+});
 
 describe('parseEstjtTimestamp', () => {
   it('زمان UTC استjt را به ISO تبدیل می‌کند', () => {
@@ -43,18 +56,46 @@ describe('parseEstjtTimestamp', () => {
   });
 });
 
-describe('buildEstjtRequestUrl', () => {
-  it('آدرس estjt را با پارامتر یکتا در قالب واسط می‌گذارد', () => {
-    const url = buildEstjtRequestUrl(ESTJT_SOURCE, 123456);
-    expect(url.startsWith('https://api.allorigins.win/get?url=')).toBe(true);
-    expect(decodeURIComponent(url)).toContain('action=tablotala_timer');
-    expect(decodeURIComponent(url)).toContain('_=123456');
+describe('buildEstjtRequestUrls', () => {
+  it('اول واسط‌ها را با جایگذاری درست می‌سازد و در آخر آدرس مستقیم estjt را می‌گذارد', () => {
+    const urls = buildEstjtRequestUrls(ESTJT_SOURCE, 123456);
+    expect(urls).toHaveLength(3);
+    // r.jina.ai آدرس خام را می‌گیرد
+    expect(urls[0]).toBe(
+      'https://r.jina.ai/https://www.estjt.ir/wp-admin/admin-ajax.php?action=tablotala_timer&_=123456',
+    );
+    // allorigins آدرس کدگذاری‌شده را می‌گیرد
+    expect(urls[1].startsWith('https://api.allorigins.win/get?url=')).toBe(true);
+    expect(urls[1]).toContain(encodeURIComponent('action=tablotala_timer'));
+    expect(decodeURIComponent(urls[1])).toContain('_=123456');
+    // درخواست مستقیم
+    expect(urls[2]).toContain('estjt.ir/wp-admin/admin-ajax.php');
+    expect(urls[2]).toContain('_=123456');
   });
 
-  it('اگر واسط خالی باشد آدرس مستقیم estjt را برمی‌گرداند', () => {
-    const url = buildEstjtRequestUrl({ ...ESTJT_SOURCE, proxyUrl: '' }, 99);
-    expect(url.startsWith('https://www.estjt.ir/wp-admin/admin-ajax.php')).toBe(true);
-    expect(url).toContain('_=99');
+  it('بدون واسط فقط آدرس مستقیم را برمی‌گرداند', () => {
+    const urls = buildEstjtRequestUrls(directOnly, 99);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toBe(
+      'https://www.estjt.ir/wp-admin/admin-ajax.php?action=tablotala_timer&_=99',
+    );
+  });
+});
+
+describe('extractEstjtPayload', () => {
+  it('JSON خام، پاسخ contents و خروجی متنی r.jina.ai را می‌پذیرد', () => {
+    expect(extractEstjtPayload(payload)?.data?.IRG18).toEqual(payload.data!.IRG18);
+    expect(extractEstjtPayload({ contents: JSON.stringify(payload) })?.data?.IRG24).toEqual(
+      payload.data!.IRG24,
+    );
+    const jinaText = `Title: \n\nURL Source: https://www.estjt.ir/...\n\nMarkdown Content:\n${JSON.stringify(payload)}`;
+    expect(extractEstjtPayload(jinaText)?.data?.GOLD).toEqual(payload.data!.GOLD);
+  });
+
+  it('ورودی نامعتبر را رد می‌کند', () => {
+    expect(extractEstjtPayload('<html></html>')).toBeNull();
+    expect(extractEstjtPayload({ hello: 'world' })).toBeNull();
+    expect(extractEstjtPayload(null)).toBeNull();
   });
 });
 
@@ -108,20 +149,47 @@ describe('mapEstjt', () => {
 });
 
 describe('fetchEstjt', () => {
-  const ok = (body: unknown) => () =>
-    Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  const ok = (body: string | unknown) => () =>
+    Promise.resolve(new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: 200 }));
 
-  it('پاسخ پیچیده‌شده در contents (واسط allorigins) را باز می‌کند', async () => {
-    const fetchImpl = vi.fn(ok({ contents: JSON.stringify(payload), status: { http_code: 200 } }));
+  it('پاسخ متنی r.jina.ai را می‌خواند و از اولین واسط استفاده می‌کند', async () => {
+    const fetchImpl = vi.fn(
+      ok(`Title: \n\nMarkdown Content:\n${JSON.stringify(payload)}`),
+    );
     const result = await fetchEstjt(fetchImpl as unknown as typeof fetch, undefined, ESTJT_SOURCE, 1);
     expect(result.data?.IRG18).toEqual(payload.data!.IRG18);
-    const calledUrl = String((fetchImpl.mock.calls[0] as unknown[])[0]);
-    expect(calledUrl).toContain('api.allorigins.win/get?url=');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(String((fetchImpl.mock.calls[0] as unknown[])[0])).toContain('r.jina.ai/');
+  });
+
+  it('اگر واسط اول خطا بدهد، واسط بعدی (allorigins) امتحان می‌شود', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('error', { status: 522 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ contents: JSON.stringify(payload) }), { status: 200 }),
+      );
+    const result = await fetchEstjt(fetchImpl as unknown as typeof fetch, undefined, ESTJT_SOURCE, 1);
+    expect(result.data?.GOLD).toEqual(payload.data!.GOLD);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(String((fetchImpl.mock.calls[1] as unknown[])[0])).toContain('api.allorigins.win/get?url=');
+  });
+
+  it('اگر همه واسط‌ها خطا بدهند، درخواست مستقیم امتحان می‌شود', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('error', { status: 522 }))
+      .mockResolvedValueOnce(new Response('error', { status: 522 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 }));
+    const result = await fetchEstjt(fetchImpl as unknown as typeof fetch, undefined, ESTJT_SOURCE, 1);
+    expect(result.data?.IRG18).toEqual(payload.data!.IRG18);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(String((fetchImpl.mock.calls[2] as unknown[])[0])).toContain('estjt.ir/wp-admin/admin-ajax.php');
   });
 
   it('پاسخ خام JSON از واسط شخصی را هم قبول می‌کند', async () => {
     const fetchImpl = vi.fn(ok(payload));
-    const config = { ...ESTJT_SOURCE, proxyUrl: 'https://proxy.example/raw?url={url}' };
+    const config = { ...ESTJT_SOURCE, proxyUrls: ['https://proxy.example/raw?url={url}'] };
     const result = await fetchEstjt(fetchImpl as unknown as typeof fetch, undefined, config, 1);
     expect(result.data?.GOLD).toEqual(payload.data!.GOLD);
     expect(String((fetchImpl.mock.calls[0] as unknown[])[0])).toContain('proxy.example/raw?url=');
@@ -131,7 +199,7 @@ describe('fetchEstjt', () => {
     const fetchImpl = vi.fn(() =>
       Promise.resolve(new Response('nope', { status: 502 })),
     ) as unknown as typeof fetch;
-    await expect(fetchEstjt(fetchImpl, undefined, ESTJT_SOURCE, 1)).rejects.toMatchObject({
+    await expect(fetchEstjt(fetchImpl, undefined, directOnly, 1)).rejects.toMatchObject({
       code: 'http',
       status: 502,
     });
@@ -141,7 +209,7 @@ describe('fetchEstjt', () => {
     const fetchImpl = vi
       .fn()
       .mockRejectedValue(new TypeError('Failed to fetch')) as unknown as typeof fetch;
-    await expect(fetchEstjt(fetchImpl, undefined, ESTJT_SOURCE, 1)).rejects.toMatchObject({
+    await expect(fetchEstjt(fetchImpl, undefined, directOnly, 1)).rejects.toMatchObject({
       code: 'network',
     });
   });
@@ -150,12 +218,7 @@ describe('fetchEstjt', () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValue(new Response('<html></html>', { status: 200 })) as unknown as typeof fetch;
-    await expect(fetchEstjt(fetchImpl, undefined, ESTJT_SOURCE, 1)).rejects.toMatchObject({
-      code: 'parse',
-    });
-
-    const badShape = vi.fn(ok({ hello: 'world' })) as unknown as typeof fetch;
-    await expect(fetchEstjt(badShape, undefined, ESTJT_SOURCE, 1)).rejects.toMatchObject({
+    await expect(fetchEstjt(fetchImpl, undefined, directOnly, 1)).rejects.toMatchObject({
       code: 'parse',
     });
   });

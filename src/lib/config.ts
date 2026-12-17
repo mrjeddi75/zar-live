@@ -260,6 +260,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRG18',
+    tgjuFallbackKey: 'tgju_gold_irg18',
   },
   {
     id: 'gold-24',
@@ -278,6 +279,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRG17',
+    tgjuFallbackKey: 'mesghal',
   },
   {
     id: 'sekke-emami',
@@ -287,6 +289,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRCNEW',
+    tgjuFallbackKey: 'sekee',
   },
   {
     id: 'sekke-bahar',
@@ -296,6 +299,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRCOLD',
+    tgjuFallbackKey: 'sekeb',
   },
   {
     id: 'sekke-nim',
@@ -305,6 +309,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRC2',
+    tgjuFallbackKey: 'nim',
   },
   {
     id: 'sekke-rob',
@@ -314,6 +319,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRC4',
+    tgjuFallbackKey: 'rob',
   },
   {
     id: 'sekke-gerami',
@@ -323,6 +329,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'IRT',
     provider: 'estjt',
     estjtField: 'IRCGRAM',
+    tgjuFallbackKey: 'gerami',
   },
 
   // ---------- بازار جهانی ----------
@@ -334,6 +341,7 @@ export const ASSETS: AssetDefinition[] = [
     quoteCurrency: 'USD',
     provider: 'estjt',
     estjtField: 'GOLD',
+    tgjuFallbackKey: 'ons',
     decimals: 2,
   },
   {

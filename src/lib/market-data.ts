@@ -8,7 +8,7 @@ import {
 import { logSourceError, userMessageFor } from './errors';
 import { fetchCoinGecko, mapCoinGeckoResponse } from './sources/coingecko';
 import { fetchEstjt, mapEstjt } from './sources/estjt';
-import { fetchTgjuSnapshot, mapTgjuSnapshot } from './sources/tgju';
+import { fetchTgjuSnapshot, mapTgjuSnapshot, type TgjuSnapshot } from './sources/tgju';
 import type {
   AssetDefinition,
   Category,
@@ -35,7 +35,10 @@ interface ProviderOutcome {
   name: string;
   quotes: Quote[];
   error: string | null;
+  /** پاسخ خام TGJU برای استفاده به‌عنوان منبع پشتیبان estjt */
+  snapshot?: TgjuSnapshot;
 }
+
 
 export const PROVIDERS: ProviderId[] = ['estjt', 'tgju', 'coingecko'];
 
@@ -78,6 +81,7 @@ async function loadProvider(
         name: TGJU_SOURCE.name,
         quotes: mapTgjuSnapshot(snapshot, assets, TGJU_SOURCE.name),
         error: null,
+        snapshot,
       };
     }
     const payload = await fetchEstjt(fetchImpl, signal, ESTJT_SOURCE);
@@ -97,8 +101,8 @@ async function loadProvider(
  * بارگذاری همه دسته‌ها.
  *
  * هر منبع مستقل فراخوانی می‌شود، پس خطای یک منبع فقط نرخ‌های همان منبع را حذف
- * می‌کند؛ بقیه بخش‌ها سالم می‌مانند. مثلاً اگر estjt قطع شود، «طلا و سکه»
- * خطا نشان می‌دهد ولی ارزها (TGJU) و رمزارزها (CoinGecko) سالم‌اند.
+ * می‌کند؛ بقیه بخش‌ها سالم می‌مانند. اگر estjt قطع شود، «طلا و سکه» از TGJU
+ * (منبع پشتیبان) پر می‌شود؛ ارزها و رمزارزها هم مستقیم از منبع خودشان‌اند.
  */
 export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOutcome> {
   const assets = options.assets ?? ASSETS;
@@ -119,6 +123,30 @@ export async function loadMarketData(options: LoadOptions = {}): Promise<LoadOut
   const outcomeByProvider = new Map<ProviderId, ProviderOutcome>(
     PROVIDERS.map((provider, index) => [provider, outcomes[index]]),
   );
+
+  // پشتیبان: اگر estjt جواب نداد (یا نرخی نداشت)، نرخ طلا و سکه از پاسخ TGJU
+  // که همین حالا گرفته شد خوانده می‌شود تا بخش طلا خطا نشان ندهد.
+  const estjtOutcome = outcomeByProvider.get('estjt');
+  const tgjuOutcome = outcomeByProvider.get('tgju');
+  if (estjtOutcome && tgjuOutcome?.snapshot) {
+    const haveIds = new Set(estjtOutcome.quotes.map((quote) => quote.id));
+    const missing = assets
+      .filter(
+        (asset) =>
+          asset.provider === 'estjt' && asset.tgjuFallbackKey && !haveIds.has(asset.id),
+      )
+      .map((asset) => ({ ...asset, tgjuKey: asset.tgjuFallbackKey }));
+    if (missing.length > 0) {
+      try {
+        const fallbackQuotes = mapTgjuSnapshot(tgjuOutcome.snapshot, missing, TGJU_SOURCE.name);
+        estjtOutcome.quotes = [...estjtOutcome.quotes, ...fallbackQuotes];
+        // چون نرخ پشتیبان داریم، خطای estjt دیگر باعث خطای بخش نمی‌شود
+        estjtOutcome.error = null;
+      } catch (error) {
+        logSourceError('estjt-fallback', error);
+      }
+    }
+  }
 
   const allQuotes = outcomes.flatMap((outcome) => outcome.quotes);
 

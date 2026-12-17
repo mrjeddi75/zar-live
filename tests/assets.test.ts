@@ -81,6 +81,22 @@ describe('فهرست دارایی‌ها', () => {
     ]);
   });
 
+  it('نرخ‌های estjt کلید پشتیبان TGJU دارند تا قطعی estjt بخش طلا را از کار نیندازد', () => {
+    const fallbackKeys = ASSETS.filter(
+      (asset) => asset.provider === 'estjt' && asset.tgjuFallbackKey,
+    ).map((asset) => asset.tgjuFallbackKey);
+    expect(fallbackKeys).toEqual([
+      'tgju_gold_irg18',
+      'mesghal',
+      'sekee',
+      'sekeb',
+      'nim',
+      'rob',
+      'gerami',
+      'ons',
+    ]);
+  });
+
   it('هر دارایی به یک منبع معلوم نسبت داده شده و شناسه‌ها یکتا هستند', () => {
     const ids = ASSETS.map((asset) => asset.id);
     expect(new Set(ids).size).toBe(ids.length);

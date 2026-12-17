@@ -139,24 +139,37 @@ export function extractEstjtPayload(raw: unknown): EstjtPayload | null {
   return payload;
 }
 
+/** سقف انتظار هر تلاش estjt؛ تا واسط کند کل بارگذاری را معطل نکند */
+export const ESTJT_ATTEMPT_TIMEOUT_MS = 5_000;
+
 /**
  * دریافت داده زنده تابلو طلای اتحادیه تهران (estjt).
  * estjt هدر CORS ندارد؛ پس پاسخ به ترتیب از واسط‌های config.proxyUrls
  * (پیش‌فرض: r.jina.ai و allorigins) خوانده می‌شود و اگر همه خطا دادند،
- * درخواست مستقیم امتحان می‌شود.
+ * درخواست مستقیم امتحان می‌شود. هر تلاش سقف زمانی دارد تا واسط کند یا
+ * مسدود، مسیر را برای واسط بعدی (و منبع پشتیبان) باز کند.
  */
 export async function fetchEstjt(
   fetchImpl: FetchLike = fetch,
   signal?: AbortSignal,
   config: EstjtSourceConfig = ESTJT_SOURCE,
   nonce: number = Date.now(),
+  attemptTimeoutMs: number = ESTJT_ATTEMPT_TIMEOUT_MS,
 ): Promise<EstjtPayload> {
   const urls = buildEstjtRequestUrls(config, nonce);
   let lastError: DataSourceError | null = null;
 
   for (const url of urls) {
+    if (signal?.aborted) {
+      throw new DataSourceError('network', 'estjt: درخواست لغو شد');
+    }
+    const attempt = new AbortController();
+    const onOuterAbort = () => attempt.abort();
+    signal?.addEventListener('abort', onOuterAbort, { once: true });
+    const timer = setTimeout(() => attempt.abort(), attemptTimeoutMs);
+
     try {
-      const text = await fetchText(fetchImpl, url, signal);
+      const text = await fetchText(fetchImpl, url, attempt.signal);
       let parsed: unknown = text;
       try {
         parsed = JSON.parse(text);
@@ -169,12 +182,18 @@ export async function fetchEstjt(
       }
       return payload;
     } catch (error) {
+      // فقط لغو از بیرون کل فرایند را متوقف می‌کند؛ سقف زمانی یعنی تلاش بعدی
+      if (signal?.aborted) {
+        throw new DataSourceError('network', 'estjt: درخواست لغو شد');
+      }
       const dataError =
         error instanceof DataSourceError
           ? error
           : new DataSourceError('network', 'estjt: شبکه در دسترس نیست');
-      if (dataError.message === 'estjt: درخواست لغو شد') throw dataError;
       lastError = dataError;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onOuterAbort);
     }
   }
 

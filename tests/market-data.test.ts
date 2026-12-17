@@ -119,6 +119,36 @@ describe('loadMarketData', () => {
     expect(outcome.fetchedAt).not.toBeNull();
   });
 
+  it('اگر estjt خطا بدهد، طلا و سکه و انس از TGJU به‌عنوان منبع پشتیبان می‌آیند', async () => {
+    const tgjuWithGold = {
+      current: {
+        ...tgjuPayload.current,
+        tgju_gold_irg18: { p: '250,000,000', d: '300,000', dp: 0.12, ts: '2026-12-15 15:51:05' },
+        mesghal: { p: '1,090,570,000', d: '5,020,000', dp: 0.46, ts: '2026-12-15 15:51:05' },
+        sekee: { p: '2,540,800,000', d: '4,150,000', dp: 0.16, ts: '2026-12-15 15:51:05' },
+        ons: { p: '3,684.94', d: '37.52', dp: 1.03, ts: '2026-12-15 15:51:05' },
+      },
+    };
+    const outcome = await loadMarketData({
+      fetchImpl: makeFetch({
+        estjt: () => Promise.reject(new TypeError('Failed to fetch')),
+        tgju: okJson(tgjuWithGold),
+        coingecko: okJson(cryptoPayload),
+      }),
+    });
+
+    const byCategory = Object.fromEntries(outcome.results.map((r) => [r.category, r]));
+    expect(byCategory.gold.error).toBeNull();
+    const gold18 = byCategory.gold.quotes.find((quote) => quote.id === 'gold-18');
+    expect(gold18?.price).toBe(25_000_000);
+    expect(gold18?.sourceName).toBe(TGJU_SOURCE.name);
+    const emami = byCategory.gold.quotes.find((quote) => quote.id === 'sekke-emami');
+    expect(emami?.price).toBe(254_080_000);
+    const ounce = byCategory.commodity.quotes.find((quote) => quote.id === 'gold-ounce');
+    expect(ounce?.price).toBeCloseTo(3684.94);
+    expect(byCategory.commodity.error).toBeNull();
+  });
+
   it('خطای TGJU فقط بخش ارز را خطادار می‌کند و طلا و انس سالم می‌مانند', async () => {
     const outcome = await loadMarketData({
       fetchImpl: makeFetch({

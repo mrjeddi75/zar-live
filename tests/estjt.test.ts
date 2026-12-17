@@ -222,4 +222,28 @@ describe('fetchEstjt', () => {
       code: 'parse',
     });
   });
+
+  it('واسط کند بعد از سقف زمانی رها می‌شود و واسط بعدی امتحان می‌شود', async () => {
+    let calls = 0;
+    const fetchImpl = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
+      calls += 1;
+      if (calls <= 2) {
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          );
+        });
+      }
+      return Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }));
+    });
+    const result = await fetchEstjt(
+      fetchImpl as unknown as typeof fetch,
+      undefined,
+      ESTJT_SOURCE,
+      1,
+      10,
+    );
+    expect(result.data?.IRG18).toEqual(payload.data!.IRG18);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
 });

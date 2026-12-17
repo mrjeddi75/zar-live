@@ -26,6 +26,8 @@ export interface AssetDefinition {
   estjtField?: string;
   /** کلید معادل در پاسخ JSON سایت TGJU */
   tgjuKey?: string;
+  /** کلید پشتیبان در TGJU؛ اگر منبع اصلی (estjt) خطا داد از این کلید خوانده می‌شود */
+  tgjuFallbackKey?: string;
   /** شناسه معادل در CoinGecko (برای رمزارزها) */
   coingeckoId?: string;
   /** تعداد رقم اعشار پیشنهادی برای نمایش */
